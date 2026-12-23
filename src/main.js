@@ -273,17 +273,43 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
     branch.scale.y=v.length();
     branch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());
     branch.castShadow=true;tree.add(branch);
+    // Fine secondary twigs disappear into the canopy and support the leaf sprays.
+    for(let t=0;t<2;t++) {
+      const sideAngle=a+(t===0?-.48:.48);
+      const twigStart=p1.clone().lerp(p0,.18);
+      const twigEnd=twigStart.clone().add(new THREE.Vector3(Math.cos(sideAngle)*.34*scale,.28*scale,Math.sin(sideAngle)*.34*scale));
+      const twigVector=twigEnd.clone().sub(twigStart);
+      const twig=new THREE.Mesh(new THREE.CylinderGeometry(.008*scale,.024*scale,1,6),barkMat);
+      twig.position.copy(twigStart).add(twigEnd).multiplyScalar(.5);
+      twig.scale.y=twigVector.length();
+      twig.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),twigVector.normalize());
+      tree.add(twig);
+    }
   }
   // One detailed, pointed leaf blade is instanced hundreds of times. The
   // canopy is made from foliage, not polygon spheres, so it reads as a tree.
+  // Curved, pointed leaf blade with a raised central vein and gently folded edges.
   const leafGeo=new THREE.BufferGeometry();
-  leafGeo.setAttribute('position',new THREE.Float32BufferAttribute([
-    0,0,0, -.52,.28,0, 0,.58,.075, .52,.28,0, 0,1,0
-  ],3));
-  leafGeo.setIndex([0,1,2, 0,2,3, 3,2,4, 2,1,0, 3,0,2, 4,2,3]);
-  leafGeo.computeVertexNormals();
-  const leafMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.86,metalness:0,side:THREE.DoubleSide});
-  const leafCount=760;
+  const leafPositions=[], leafIndices=[];
+  const rows=7, cols=5;
+  for(let r=0;r<=rows;r++) {
+    const t=r/rows;
+    const halfWidth=Math.pow(Math.sin(Math.PI*t),.78)*.34;
+    for(let c=0;c<=cols;c++) {
+      const across=(c/cols)*2-1;
+      const ridge=.075*Math.sin(Math.PI*t)*(1-Math.abs(across));
+      const edgeFold=.025*Math.sin(Math.PI*t)*Math.abs(across);
+      leafPositions.push(across*halfWidth, t, ridge-edgeFold);
+    }
+  }
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) {
+    const a=r*(cols+1)+c,b=a+1,d=(r+1)*(cols+1)+c,e=d+1;
+    leafIndices.push(a,d,b,b,d,e);
+  }
+  leafGeo.setAttribute('position',new THREE.Float32BufferAttribute(leafPositions,3));
+  leafGeo.setIndex(leafIndices);leafGeo.computeVertexNormals();
+  const leafMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:0,side:THREE.DoubleSide});
+  const leafCount=1100;
   const leaves=new THREE.InstancedMesh(leafGeo,leafMat,leafCount);
   leaves.frustumCulled=false;
   const dummy=new THREE.Object3D();
@@ -307,8 +333,8 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
     ).normalize();
     dummy.position.y=Math.max(2.85*scale,dummy.position.y);
     dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
-    const length=(.27+rnd()*.28)*scale;
-    dummy.scale.set(length*(.48+rnd()*.3),length,.8+rnd()*.5);
+    const length=(.24+rnd()*.29)*scale;
+    dummy.scale.set(length*(.48+rnd()*.3),length,.72+rnd()*.55);
     dummy.rotateY(rnd()*Math.PI*2);
     dummy.updateMatrix();
     leaves.setMatrixAt(i,dummy.matrix);
