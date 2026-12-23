@@ -8,17 +8,18 @@ const $ = id => document.getElementById(id);
 const canvas = $('world');
 const scene = new THREE.Scene();
 const physicsWorld = new RAPIER.World({ x: 0, y: -24, z: 0 });
-scene.background = new THREE.Color(0x9dbbd2);
-scene.fog = new THREE.Fog(0xb8cbd8, 48, 185);
+scene.background = new THREE.Color(0x91aec5);
+scene.fog = new THREE.FogExp2(0xb8cbd8, .0048);
 const camera = new THREE.PerspectiveCamera( sixtyFive(), innerWidth / innerHeight, .1, 220 );
 function sixtyFive(){ return 64; }
 camera.position.set(0,5.6,11.8);
 camera.lookAt(0,1.25,-9);
 const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMappingExposure = 1.18;
 renderer.info.autoReset = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -28,7 +29,10 @@ scene.add(new THREE.HemisphereLight(0xdcecff,0x29313a,1.65));
 const sun = new THREE.DirectionalLight(0xffd5a0,3.0);
 sun.position.set(-12,22,10);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1536,1536);
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.bias = -0.00018;
+sun.shadow.normalBias = 0.035;
+sun.shadow.radius = 3;
 sun.shadow.camera.left=-22; sun.shadow.camera.right=22; sun.shadow.camera.top=25; sun.shadow.camera.bottom=-25;
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0x7aa9dc,.8); fill.position.set(10,8,-15); scene.add(fill);
@@ -44,12 +48,23 @@ const mats={
  gold:mat(0xffd34f,.2,.8,{emissive:0x815000,emissiveIntensity:.35})
 };
 
+// Procedural high-frequency surface maps: no external downloads, optimized for mobile.
+function makeSurfaceTexture(base, variation, repeatX, repeatY, size=256){
+ const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');
+ ctx.fillStyle=base;ctx.fillRect(0,0,size,size);
+ for(let i=0;i<18000;i++){const v=Math.floor(Math.random()*variation),a=.025+Math.random()*.16;ctx.fillStyle=`rgba(${v},${v},${v},${a})`;const x=Math.random()*size,y=Math.random()*size,r=Math.random()*2.2+.35;ctx.fillRect(x,y,r,r)}
+ const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(repeatX,repeatY);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return tex;
+}
+const snowTexture=makeSurfaceTexture('#dce7ed',255,34,58);
+const gravelTexture=makeSurfaceTexture('#343b40',210,4,70);
+const snowMat=new THREE.MeshStandardMaterial({color:0xffffff,map:snowTexture,roughness:.96,bumpMap:snowTexture,bumpScale:.035});
+const gravelMat=new THREE.MeshStandardMaterial({color:0xffffff,map:gravelTexture,roughness:1,bumpMap:gravelTexture,bumpScale:.055});
 // Winter railway materials are procedural and require no remote texture at runtime.
 const physicsFloor = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.08,-85));
 physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(115,.08,220),physicsFloor);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(230,440),mats.grass);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(230,440),snowMat);
 ground.rotation.x=-Math.PI/2; ground.position.set(0,-.08,-85); ground.receiveShadow=true; scene.add(ground);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(9,440),mats.road);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(9,440),gravelMat);
 road.rotation.x=-Math.PI/2; road.position.set(0,0,-85); road.receiveShadow=true; scene.add(road);
 for(const x of [-4.5,4.5]){
  const edge=new THREE.Mesh(new THREE.BoxGeometry(.13,.12,440),mats.roadEdge); edge.position.set(x,.07,-85); scene.add(edge);
@@ -61,7 +76,7 @@ const sleeperDummy=new THREE.Object3D();let sleeperIndex=0;
 for(let lane=0;lane<3;lane++)for(let z=-278;z<100;z+=2.7){sleeperDummy.position.set(lanes_placeholder(lane),.13,z);sleeperDummy.rotation.y=0;sleeperDummy.updateMatrix();sleeperMesh.setMatrixAt(sleeperIndex++,sleeperDummy.matrix)}
 sleeperMesh.count=sleeperIndex;sleeperMesh.instanceMatrix.needsUpdate=true;scene.add(sleeperMesh);
 for(const center of [-3,0,3]){
- const ballast=new THREE.Mesh(new THREE.BoxGeometry(2.9,.13,440),mat(0x555d61,.98));ballast.position.set(center,.015,-85);scene.add(ballast);
+ const ballast=new THREE.Mesh(new THREE.BoxGeometry(2.9,.13,440),gravelMat);ballast.position.set(center,.015,-85);scene.add(ballast);
  for(const dx of [-.86,.86]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.2,440),mats.rail);rail.position.set(center+dx,.2,-85);rail.castShadow=true;scene.add(rail)}
 }
 function lanes_placeholder(i){return [-3,0,3][i]}
@@ -69,14 +84,15 @@ const scenery=[];
 function addTree(x,z,scale=1){
  const g=new THREE.Group();
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.22*scale,1.7*scale,7),mats.bark); trunk.position.y=.85*scale; trunk.castShadow=true; g.add(trunk);
- for(let i=0;i<3;i++){const radius=(1.25-i*.18)*scale,height=2.05*scale,y=(1.65+i*.62)*scale;const crown=new THREE.Mesh(new THREE.ConeGeometry(radius,height,7),i===1?mats.leaf2:mats.leaf);crown.position.y=y;crown.castShadow=true;g.add(crown);const cap=new THREE.Mesh(new THREE.ConeGeometry(radius*.82,height*.72,7),mats.snow);cap.position.y=y+.16*scale;cap.castShadow=true;g.add(cap)}
+ for(let i=0;i<4;i++){const radius=(1.32-i*.19)*scale,height=(1.9-i*.08)*scale,y=(1.38+i*.58)*scale;const crown=new THREE.Mesh(new THREE.ConeGeometry(radius,height,9),i%2?mats.leaf2:mats.leaf);crown.position.y=y;crown.castShadow=true;crown.receiveShadow=true;g.add(crown);const cap=new THREE.Mesh(new THREE.ConeGeometry(radius*.83,height*.72,9),mats.snow);cap.position.y=y+.16*scale;cap.castShadow=true;g.add(cap)}
  g.position.set(x,0,z);scene.add(g);scenery.push(g);
 }
+function addSnowMound(x,z,s){const mound=new THREE.Mesh(new THREE.SphereGeometry(1,10,7),snowMat);mound.scale.set(s*1.7,s*.52,s*1.2);mound.position.set(x,s*.2,z);mound.castShadow=true;mound.receiveShadow=true;scene.add(mound);scenery.push(mound)}
 function addRock(x,z,s){
  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mats.rock);rock.position.set(x,s*.55,z);rock.scale.set(1,.75,1.25);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;scene.add(rock);scenery.push(rock);
 }
-for(let z=-280;z<105;z+=12){
- for(const side of [-1,1]){const x=side*(7+Math.random()*10);addTree(x,z+Math.random()*5,.75+Math.random()*.55);if(Math.random()<.42)addRock(side*(5.2+Math.random()*2),z+5, .35+Math.random()*.55)}
+for(let z=-280;z<105;z+=10){
+ for(const side of [-1,1]){const x=side*(7+Math.random()*10);addTree(x,z+Math.random()*5,.8+Math.random()*.65);if(Math.random()<.5)addRock(side*(5.2+Math.random()*2),z+5,.35+Math.random()*.55);if(Math.random()<.68)addSnowMound(side*(5.5+Math.random()*2),z+7,.6+Math.random()*.9)}
 }
 for(let i=0;i<18;i++){
  const mountain=new THREE.Mesh(new THREE.ConeGeometry(8+Math.random()*12,13+Math.random()*15,5),mat(i%2?0x91aeb2:0x78969f));
@@ -146,6 +162,11 @@ const runnerShadow=new THREE.Mesh(new THREE.CircleGeometry(.7,24),new THREE.Mesh
 const lanes=[-3,0,3],obstacles=[],coins=[],particles=[],powerups=[];
 let running=false,dist=0,speed=14,elapsed=0,spawnTimer=.9,playerY=0,targetLane=1,coinCount=0,swipe=null,shake=0,slideTimer=0,magnetTimer=0,shieldCharges=0,powerupTimer=9;
 const clock=new THREE.Clock();
+// Localized snowfall particles keep the scene alive without a heavy post-processing pass.
+const snowPositions=new Float32Array(420*3);
+for(let i=0;i<420;i++){snowPositions[i*3]=(Math.random()-.5)*34;snowPositions[i*3+1]=Math.random()*15;snowPositions[i*3+2]=-Math.random()*85+12}
+const snowGeometry=new THREE.BufferGeometry();snowGeometry.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
+const snowParticles=new THREE.Points(snowGeometry,new THREE.PointsMaterial({color:0xf5fbff,size:.075,transparent:true,opacity:.72,depthWrite:false,sizeAttenuation:true}));scene.add(snowParticles);
 function spawnObstacle(z){
  const lane=Math.floor(Math.random()*3),r=Math.random();let mesh,type;
  if(r<.26){mesh=new THREE.Mesh(new THREE.BoxGeometry(1.25,.9,.95),mats.red);mesh.position.y=.46;type='block';}
@@ -230,6 +251,8 @@ function animate(){
   }
   for(const d of dashes)d.position.z+=speed*dt;if(dashes.length&&dashes[0].position.z>12)for(const d of dashes)d.position.z-=288;
   for(const s of scenery){s.position.z+=speed*dt;if(s.position.z>18)s.position.z-=390}
+  sleeperMesh.position.z+=speed*dt;if(sleeperMesh.position.z>12)sleeperMesh.position.z-=380;
+  const sp=snowGeometry.attributes.position;for(let i=0;i<sp.count;i++){let x=sp.getX(i),y=sp.getY(i),z=sp.getZ(i);y-=dt*(1.8+(i%7)*.12);z+=speed*dt*.18;x+=Math.sin(t*1.2+i)*dt*.12;if(y<0){y=14+Math.random()*2;z=-80+Math.random()*92}if(z>13)z=-82;sp.setXYZ(i,x,y,z)}sp.needsUpdate=true;
  }
  if(running){
   for(let i=powerups.length-1;i>=0;i--){
@@ -244,12 +267,13 @@ function animate(){
   magnetTimer=Math.max(0,magnetTimer-dt);if(magnetTimer<=0&&$('power-status').textContent.startsWith('МАГНИТ'))$('power-status').textContent=shieldCharges?'ЩИТ: '+shieldCharges:'';
  }
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.mesh.position.addScaledVector(p.v,dt);p.v.y-=9*dt;p.mesh.material.opacity=Math.max(0,p.life);if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}
+ snowParticles.position.x=runner.position.x*.18;
  const followX=runner.position.x*.48;
  if(shake>0){shake=Math.max(0,shake-dt);camera.position.x=THREE.MathUtils.damp(camera.position.x,followX,7,dt)+(Math.random()-.5)*shake*1.1;}
  else camera.position.x=THREE.MathUtils.damp(camera.position.x,followX,5.5,dt);
  camera.position.y=THREE.MathUtils.damp(camera.position.y,4.35+playerY*.10,3.2,dt)+Math.sin(t*1.3)*.025;
  camera.position.z=THREE.MathUtils.damp(camera.position.z,10.4,3,dt);
- camera.lookAt(THREE.MathUtils.damp(camera.position.x,runner.position.x*.22,3,dt),1.08+playerY*.12,-7.2);
+ camera.lookAt(THREE.MathUtils.damp(camera.position.x,runner.position.x*.22,3,dt),1.12+playerY*.12,-8.4);
  renderer.render(scene,camera);
 }
 animate();
