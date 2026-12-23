@@ -925,6 +925,31 @@ function addIndustrial(g, seed) {
       box(g,1.1,.9,.25,mats.blue,x-side*3.55,4.7,z);
       box(g,.18,1.15,.18,mats.yellow,x+side*3.55,4.7,z);
     }
+    // Exposed service pipework, support brackets and isolation valves on the factory wall.
+    for(const pipeY of [3.05,5.55]) {
+      const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,6.45,10),mats.oxidized);
+      pipe.rotation.z=Math.PI/2;pipe.position.set(x,pipeY,17.72);g.add(pipe);
+      for(const bracketX of [-2.7,-1.35,0,1.35,2.7]) {
+        box(g,.12,.42,.16,mats.steel,x+bracketX,pipeY,17.56,false);
+        box(g,.34,.075,.22,mats.yellow,x+bracketX,pipeY-.25,17.56,false);
+      }
+    }
+    for(const pipeX of [-2.75,2.75]) {
+      const riser=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,6.1,10),mats.steel);
+      riser.position.set(x+pipeX,4.3,17.72);g.add(riser);
+      for(const valveY of [3.45,5.95]) {
+        const valve=new THREE.Mesh(new THREE.TorusGeometry(.23,.045,7,12),mats.yellow);
+        valve.position.set(x+pipeX, valveY,17.54);g.add(valve);
+        box(g,.08,.42,.08,mats.red,x+pipeX,valveY,17.5,false);
+      }
+    }
+    // A narrow service ladder reaches the upper pipe run.
+    for(const railX of [-.32,.32]) {
+      box(g,.07,3.8,.07,mats.steel,x+railX,6.15,17.78,false);
+    }
+    for(let rungY=4.35;rungY<=7.85;rungY+=.48) {
+      box(g,.72,.055,.07,mats.yellow,x,rungY,17.78,false);
+    }
   }
   for(const side of [-1,1]) for(let z=-16;z<=16;z+=16) {
     box(g,1.4,1.2,1.5,mats.woodAltA,side*6.8,.65,z);
