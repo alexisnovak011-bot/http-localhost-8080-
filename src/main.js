@@ -740,6 +740,41 @@ function addStation(g, seed) {
     for(let k=0;k<3;k++) {
       box(g,.62,.045,.045,k===0?mats.red:mats.steel,side*6.25,4.68-k*.13,-.895,false);
     }
+
+    // Illuminated departure board with a compact timetable layout.
+    const boardCanvas=document.createElement('canvas');
+    boardCanvas.width=512;boardCanvas.height=256;
+    const boardCtx=boardCanvas.getContext('2d');
+    boardCtx.fillStyle='#071b2a';boardCtx.fillRect(0,0,512,256);
+    boardCtx.fillStyle='#13c6d5';boardCtx.fillRect(0,0,512,13);
+    boardCtx.fillStyle='#f6d46b';boardCtx.font='bold 30px sans-serif';
+    boardCtx.fillText('DEPARTURES  /  ОТПРАВЛЕНИЕ',22,52);
+    boardCtx.fillStyle='#eaf5f6';boardCtx.font='bold 25px monospace';
+    boardCtx.fillText('08:42   EXPRESS       03',22,105);
+    boardCtx.fillText('08:47   CITY LINE     05',22,151);
+    boardCtx.fillText('08:53   REGIONAL      02',22,197);
+    boardCtx.fillStyle='#8cc6d1';boardCtx.font='18px sans-serif';
+    boardCtx.fillText('PLATFORM INFORMATION',22,235);
+    const boardTexture=new THREE.CanvasTexture(boardCanvas);
+    boardTexture.colorSpace=THREE.SRGBColorSpace;
+    const boardMat=new THREE.MeshBasicMaterial({map:boardTexture,side:THREE.DoubleSide});
+    box(g,1.92,1.04,.16,mats.black,side*6.12,3.55,5.4,false);
+    const display=new THREE.Mesh(new THREE.PlaneGeometry(1.78,.88),boardMat);
+    display.position.set(side*6.12,3.55,5.49);
+    display.rotation.y=side<0?Math.PI/2:-Math.PI/2;
+    g.add(display);
+
+    // Platform vending machine: illuminated product window, selection keys and lower hatch.
+    const vmX=side*6.05,vmZ=-14.2;
+    box(g,.82,1.92,.68,mats.blue,vmX,1.02,vmZ,false);
+    box(g,.65,.92,.055,mats.glass,vmX,1.36,vmZ+.365,false);
+    for(let row=0;row<3;row++) for(let col=0;col<3;col++) {
+      box(g,.13,.16,.025,(row+col)%3===0?mats.yellow:mats.white,
+        vmX-.2+col*.2,1.62-row*.27,vmZ+.405,false);
+    }
+    box(g,.24,.055,.025,mats.lamp,vmX+.2,.88,vmZ+.405,false);
+    box(g,.48,.34,.06,mats.black,vmX,.38,vmZ+.37,false);
+    box(g,.12,.09,.025,mats.yellow,vmX-.22,.92,vmZ+.405,false);
   }
   // Modular platform canopies: shallow steel roofs, translucent panels and gutters.
   for(const side of [-1,1]) {
