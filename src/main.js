@@ -126,17 +126,12 @@ const graffitiMats = [0,1,2].map(i => new THREE.MeshStandardMaterial({
 
 function addTrack(g, center) {
   box(g, 2.65, .22, 48, mats.concrete, center, -.08, 0, false);
-  for(let z=-22;z<=22;z+=2.35) {
-    const tie = box(g, 2.55,.14,.34,mats.wood,center,.08,z,false);
-    tie.castShadow = false;
-  }
-  for(const dx of [-.86,.86]) {
-    const rail = box(g,.13,.19,48,mats.rail,center+dx,.22,0,false);
-    rail.castShadow = false;
-  }
-  for(const z of [-18,-6,6,18]) {
-    box(g,.22,.025,.5,mats.yellow,center,.045,z,false);
-  }
+  const tieGeo = new THREE.BoxGeometry(2.55,.14,.34);
+  const ties = new THREE.InstancedMesh(tieGeo,mats.wood,20);
+  const dummy = new THREE.Object3D(); let n=0;
+  for(let z=-22;z<=21;z+=2.35){dummy.position.set(center,.08,z);dummy.updateMatrix();ties.setMatrixAt(n++,dummy.matrix)}
+  ties.count=n;ties.instanceMatrix.needsUpdate=true;g.add(ties);
+  for(const dx of [-.86,.86]) box(g,.13,.19,48,mats.rail,center+dx,.22,0,false);
 }
 function addStreetFurniture(g, side, z) {
   const x = side * 5.35;
@@ -177,19 +172,22 @@ function addStation(g, seed) {
   box(g,1.8,.22,48,mats.concrete,7.2,.22,0,false);
 }
 function addCity(g, seed) {
+  const windowGeo=new THREE.BoxGeometry(.72,1.05,.045);
   for(const side of [-1,1]) {
     box(g,1.2,12,48,mats.concrete,side*8.5,5.8,0,false);
+    const windows=new THREE.InstancedMesh(windowGeo,mats.glass,72);
+    const dummy=new THREE.Object3D();let n=0;
     for(let z=-18;z<=18;z+=12) {
-      const height=8+Math.random()*8;
-      box(g,5.5,height,7,mats.brick,side*(12+Math.random()*2),height/2,z);
-      for(let y=2;y<height-1;y+=2.5) for(let x=-1.5;x<=1.5;x+=1.5) {
-        const win = box(g,.72,1.05,.045,mats.glass,side*(12+Math.random()*2)+x,y,z+3.53,false);
-        win.castShadow=false;
+      const x=side*(12.5+Math.random()*1.5),height=8+Math.random()*8;
+      box(g,5.5,height,7,mats.brick,x,height/2,z,false);
+      for(let y=2;y<height-1;y+=2.5) for(let col=-1;col<=1;col++) {
+        dummy.position.set(x+col*1.5,y,z+3.53);dummy.updateMatrix();windows.setMatrixAt(n++,dummy.matrix);
       }
     }
+    windows.count=n;windows.instanceMatrix.needsUpdate=true;g.add(windows);
     for(let z=-16;z<=16;z+=16) {
-      const billboard = new THREE.Mesh(new THREE.PlaneGeometry(4.5,2.2),graffitiMats[(seed+1)%3]);
-      billboard.position.set(side*7.82,5,z); billboard.rotation.y=side<0?Math.PI/2:-Math.PI/2; g.add(billboard);
+      const billboard=new THREE.Mesh(new THREE.PlaneGeometry(4.5,2.2),graffitiMats[(seed+1)%3]);
+      billboard.position.set(side*7.82,5,z);billboard.rotation.y=side<0?Math.PI/2:-Math.PI/2;g.add(billboard);
     }
   }
 }
@@ -212,7 +210,7 @@ function buildSegment(g, seed) {
         const tree = new THREE.Group();
         const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,2.1,7),mats.wood);
         trunk.position.y=1.05; tree.add(trunk);
-        for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05-i*.13,1),i%2?mats.green:mats.leaf || mats.green);crown.position.y=2.3+i*.55;tree.add(crown)}
+        for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05-i*.13,1),i%2?mats.green:mats.green);crown.position.y=2.3+i*.55;tree.add(crown)}
         tree.position.set(side*(8.4+Math.random()*2),0,z);g.add(tree);
       }
     }
