@@ -44,26 +44,7 @@ const mats={
  gold:mat(0xffd34f,.2,.8,{emissive:0x815000,emissiveIntensity:.35})
 };
 
-// CC0 PBR asphalt textures downloaded and packaged by the Pages workflow.
-const assetPath = `${import.meta.env.BASE_URL}assets/`;
-const textureLoader = new THREE.TextureLoader();
-function loadPbrTexture(file, colorSpace=THREE.NoColorSpace) {
- const texture=textureLoader.load(assetPath+file,undefined,undefined,err=>console.warn('Optional texture unavailable:',file,err));
- texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
- texture.colorSpace=colorSpace;
- return texture;
-}
-const asphaltColor=loadPbrTexture('asphalt-color.jpg',THREE.SRGBColorSpace);
-const asphaltNormal=loadPbrTexture('asphalt-normal.jpg');
-const asphaltRoughness=loadPbrTexture('asphalt-roughness.jpg');
-asphaltColor.repeat.set(2,80); asphaltNormal.repeat.set(2,80); asphaltRoughness.repeat.set(2,80);
-mats.road.map=asphaltColor;
-mats.road.normalMap=asphaltNormal;
-mats.road.normalScale.set(.38,.38);
-mats.road.roughnessMap=asphaltRoughness;
-mats.road.roughness=.92;
-mats.road.needsUpdate=true;
-
+// Winter railway materials are procedural and require no remote texture at runtime.
 const physicsFloor = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.08,-85));
 physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(115,.08,220),physicsFloor);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(230,440),mats.grass);
