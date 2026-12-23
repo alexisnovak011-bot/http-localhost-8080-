@@ -1200,6 +1200,34 @@ function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3),moving=false) 
     marker.position.set(side*1.19,.78,zz);
     group.add(marker);
   }
+  // Underframe equipment: battery cabinets, air reservoirs and brake piping.
+  // Kept below the passenger artwork so the side livery remains unobstructed.
+  for(const zz of [-2.05,0,2.05]) {
+    const cabinet=box(group,.78,.28,1.12,mats.under,0,.2,zz,false);
+    cabinet.castShadow=true;
+    box(group,.82,.035,1.16,mats.steel,0,.355,zz,false);
+    for(const side of [-1,1]) {
+      box(group,.045,.19,.82,mats.oxidized,side*.405,.2,zz,false);
+      box(group,.055,.07,.22,mats.yellow,side*.43,.21,zz-.32,false);
+    }
+  }
+  const pipeGeo=new THREE.CylinderGeometry(.035,.035,9.1,8);
+  for(const side of [-1,1]) {
+    const pipe=new THREE.Mesh(pipeGeo,mats.oxidized);
+    pipe.rotation.x=Math.PI/2;
+    pipe.position.set(side*.91,.19,0);
+    group.add(pipe);
+    for(const zz of [-3.6,-2.8,2.8,3.6]) {
+      const clamp=box(group,.12,.1,.12,mats.steel,side*.91,.19,zz,false);
+    }
+  }
+  // Compact access steps and handrails beside each bogie.
+  for(const side of [-1,1]) for(const zz of [-5.45,5.45]) {
+    box(group,.32,.075,.48,mats.steel,side*1.12,.19,zz,false);
+    box(group,.035,.28,.035,mats.yellow,side*1.23,.32,zz-.18,false);
+    box(group,.035,.28,.035,mats.yellow,side*1.23,.32,zz+.18,false);
+    box(group,.035,.035,.39,mats.yellow,side*1.23,.46,zz,false);
+  }
   // Low-profile rooftop HVAC housings with repeated cooling fins.
   for(const zz of [-2.65,2.65]) {
     box(group,1.12,.2,1.55,mats.oxidized,0,3.69,zz,false);
