@@ -149,7 +149,7 @@ function addTunnel(g, seed) {
     box(g,.5,7.5,48,mats.brick,side*wallX,3.7,0,false);
     for(let z=-18;z<=18;z+=12) {
       const rib = new THREE.Mesh(new THREE.TorusGeometry(6.7,.16,7,28,Math.PI),mats.steel);
-      rib.rotation.z = Math.PI; rib.position.set(0,1.0,z); rib.scale.set(1,1,1); g.add(rib);
+      rib.rotation.z = 0; rib.position.set(0,1.0,z); rib.scale.set(1,1,1); g.add(rib);
     }
     for(let z=-18;z<=18;z+=12) {
       const poster = new THREE.Mesh(new THREE.PlaneGeometry(2.5,1.5),graffitiMats[(seed+z+60)%3]);
@@ -222,7 +222,7 @@ function buildSegment(g, seed) {
 }
 for(let i=0;i<segmentCount;i++) {
   const g=new THREE.Group(); scene.add(g);
-  g.position.z=-24-i*segmentLength;
+  g.position.z=24-i*segmentLength;
   buildSegment(g,i+Math.floor(Math.random()*4));
   segments.push(g);
 }
