@@ -17,6 +17,8 @@ body{touch-action:none;user-select:none;background:#071522}
 .combo-hud strong{display:inline-block;color:#ffdc65;font:900 28px 'Barlow Condensed',sans-serif;line-height:1;text-shadow:0 0 13px #ffc34b55}
 .combo-hud span{margin-left:7px;color:#7cecff;font-size:9px;font-weight:900;letter-spacing:1.6px}
 .combo-hud small{display:block;margin-top:3px;color:#d4edf3;font-size:8px;font-weight:800;letter-spacing:1.2px}
+.combo-meter{height:3px;margin-top:6px;overflow:hidden;border-radius:4px;background:#ffffff22}
+.combo-meter i{display:block;width:0;height:100%;border-radius:4px;background:linear-gradient(90deg,#43dff4,#ffdb65);box-shadow:0 0 8px #43dff4;transition:width .08s linear}
 @media(max-width:600px){.combo-hud{top:clamp(76px,12vh,106px);min-width:116px;padding:6px 12px}.combo-hud strong{font-size:24px}}
 
 .overlay{position:absolute;z-index:5;inset:0;display:grid;place-items:center;padding:22px;background:linear-gradient(180deg,#07182725,#06142175 55%,#061421dc);transition:opacity .25s,visibility .25s}
