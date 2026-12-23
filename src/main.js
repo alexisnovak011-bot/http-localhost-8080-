@@ -587,6 +587,30 @@ function addStation(g, seed) {
       box(g,.62,.045,.045,k===0?mats.red:mats.steel,side*6.25,4.68-k*.13,-.895,false);
     }
   }
+  // Modular platform canopies: shallow steel roofs, translucent panels and gutters.
+  for(const side of [-1,1]) {
+    box(g,3.05,.18,25.5,mats.steel,side*5.45,5.72,0,false);
+    box(g,2.82,.07,25.1,mats.glass,side*5.45,5.84,0,false);
+    box(g,3.18,.09,25.7,mats.oxidized,side*5.45,5.58,0,false);
+    // Warm linear LED strips run beneath the canopy, outside the play lanes.
+    box(g,.055,.035,23.8,mats.lamp,side*4.25,5.48,0,false);
+    // Drainage gutters and downpipes at both canopy ends.
+    for(const z of [-12.65,12.65]) {
+      box(g,3.15,.12,.16,mats.oxidized,side*5.45,5.55,z,false);
+      box(g,.09,4.95,.09,mats.steel,side*6.82,2.95,z,false);
+      box(g,.2,.12,.2,mats.steel,side*6.82,.48,z,false);
+    }
+    // Slim columns and cross-bracing support the canopy without narrowing lanes.
+    for(const z of [-10,-3.3,3.3,10]) {
+      box(g,.16,5.35,.16,mats.steel,side*6.78,2.88,z,false);
+      box(g,.38,.12,.38,mats.steel,side*6.78,5.52,z,false);
+      box(g,.07,.07,1.45,mats.yellow,side*6.68,5.18,z,false);
+    }
+    // Repeated roof ribs give the canopy a believable modular construction.
+    for(let z=-11.5;z<=11.5;z+=2.3) {
+      box(g,3.12,.055,.075,mats.oxidized,side*5.45,5.91,z,false);
+    }
+  }
   box(g,1.8,.22,48,mats.concrete,-7.2,.22,0,false);
   box(g,1.8,.22,48,mats.concrete,7.2,.22,0,false);
 }
