@@ -198,7 +198,7 @@ function reset(){
  for(let i=0;i<5;i++){spawnObstacle(-25-i*19);if(i%2===0)spawnCoinTrail(-34-i*24,Math.floor(Math.random()*3))}
  running=true;$('overlay').classList.add('hidden');$('touch-hint').style.opacity='.8';
 }
-function jump(){if(running&&playerY<=.035&&physicsBody.linvel().y<.25){physicsBody.applyImpulse({x:0,y:8.2,z:0},true);burst(runner.position.x,.12,2.1,0x4deaff,5)}}
+function jump(){if(running&&playerY<=.035&&physicsBody.linvel().y<.25){physicsBody.setLinvel({x:0,y:10.5,z:0},true);burst(runner.position.x,.12,2.1,0x4deaff,5)}}
 function changeLane(dir){if(running)targetLane=THREE.MathUtils.clamp(targetLane+dir,0,2);}
 function slide(){if(running&&playerY<.12)slideTimer=.9;}
 function finish(){
@@ -239,7 +239,7 @@ function animate(){
    if(o.mesh.position.z>8){scene.remove(o.mesh);obstacles.splice(i,1);continue}
    const same=Math.abs(o.mesh.position.x-runner.position.x)<(o.type==='train'?1.55:.88),near=Math.abs(o.mesh.position.z-runner.position.z)<(o.type==='train'?8.1:.78);
    const safe=o.type==='slide'?slideTimer>0:o.type==='barrier'?playerY>1.82:o.type==='block'?playerY>1.05:o.type==='train'?false:playerY>1.42;
-   if(same&&near&&!safe){if(shieldCharges>0){shieldCharges--;o.mesh.position.z=-999;burst(runner.position.x,1,2.1,0x55eaff,22);$('power-status').textContent='ЩИТ: '+shieldCharges}else{burst(runner.position.x,1,2.1,0xff5264,18);finish();break}}
+   if(same&&near&&!safe){if(shieldCharges>0){shieldCharges--;o.mesh.position.z=9;burst(runner.position.x,1,2.1,0x55eaff,22);$('power-status').textContent='ЩИТ: '+shieldCharges}else{burst(runner.position.x,1,2.1,0xff5264,18);finish();break}}
   }
   if(magnetTimer>0){for(const c of coins){const dx=runner.position.x-c.mesh.position.x,dz=runner.position.z-c.mesh.position.z;if(Math.abs(dz)<18){c.mesh.position.x+=dx*Math.min(1,dt*4);c.mesh.position.z+=dz*Math.min(1,dt*1.5)}}}
   for(let i=coins.length-1;i>=0;i--){
