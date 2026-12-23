@@ -121,6 +121,16 @@ const mats = {
   paintedMetal: material(0x416b5a,.48,.52),
   distantGround: material(0xffffff,.98), forestFloor: material(0xffffff,.98),
   dirt: material(0xffffff,.98), soil: material(0xffffff,.98),
+  asphaltAlt: material(0xffffff,.96), brickAltA: material(0xffffff,.9), brickAltB: material(0xffffff,.9),
+  concreteAltA: material(0xffffff,.95), concreteAltB: material(0xffffff,.95),
+  corrugated: material(0xffffff,.48,.62), facadeAltA: material(0xffffff,.9), facadeAltB: material(0xffffff,.9),
+  grassAltA: material(0xffffff,.98), grassAltB: material(0xffffff,.98),
+  groundAltA: material(0xffffff,.98), groundAltB: material(0xffffff,.98),
+  groundAltC: material(0xffffff,.98), groundAltD: material(0xffffff,.98),
+  groundAltE: material(0xffffff,.98), groundAltF: material(0xffffff,.98),
+  metalAlt: material(0xffffff,.55,.68), walkway: material(0xffffff,.55,.65),
+  plasterAltA: material(0xffffff,.9), plasterAltB: material(0xffffff,.9),
+  rustAlt: material(0xffffff,.78,.62), woodAltA: material(0xffffff,.9), woodAltB: material(0xffffff,.9),
   facadeA: material(0x9b8774,.88), facadeB: material(0x647987,.86), facadeC: material(0xb3a38c,.9),
   trim: material(0x343d43,.62,.22), foliage: material(0x426b4c,.92),
   foliageLight: material(0x91b85a,.88), foliageDeep: material(0x285b36,.94), bark: material(0x49301f,.98), brickDark: material(0x594a43,.92),
@@ -286,6 +296,31 @@ pbr('Grass001', mats.distantGround, 8, 8, .46);
 pbr('Ground106', mats.forestFloor, 7, 7, .62);
 pbr('Ground091', mats.dirt, 8, 8, .56);
 pbr('Ground109', mats.soil, 8, 8, .62);
+// Additional locally verified ambientCG library: 24 more full PBR sets.
+pbr('Asphalt033', mats.asphaltAlt, 7, 18, .38);
+pbr('Bricks060', mats.brickAltA, 3, 3, .48);
+pbr('Bricks097', mats.brickAltB, 3, 3, .48);
+pbr('Concrete034', mats.concreteAltA, 3, 5, .42);
+pbr('Concrete048', mats.concreteAltB, 3, 5, .42);
+pbr('CorrugatedSteel009', mats.corrugated, 2, 4, .38);
+pbr('Facade022A', mats.facadeAltA, 3, 4, .4);
+pbr('Facade025A', mats.facadeAltB, 3, 4, .4);
+pbr('Grass004', mats.grassAltA, 3, 12, .55);
+pbr('Grass005', mats.grassAltB, 3, 12, .55);
+pbr('Ground054', mats.groundAltA, 8, 8, .58);
+pbr('Ground080', mats.groundAltB, 8, 8, .58);
+pbr('Ground106', mats.groundAltC, 7, 7, .58);
+pbr('Ground109', mats.groundAltD, 8, 8, .58);
+pbr('Ground110', mats.groundAltE, 8, 8, .58);
+pbr('Ground111', mats.groundAltF, 8, 8, .58);
+pbr('Metal049A', mats.metalAlt, 2, 3, .5);
+pbr('MetalWalkway014', mats.walkway, 2, 8, .42);
+pbr('Plaster001', mats.plasterAltA, 3, 4, .34);
+pbr('Plaster007', mats.plasterAltB, 3, 4, .34);
+pbr('Road012A', mats.asphaltAlt, 7, 18, .34);
+pbr('Rust009', mats.rustAlt, 2, 3, .62);
+pbr('Wood097', mats.woodAltA, 2, 4, .46);
+pbr('Wood098', mats.woodAltB, 2, 4, .46);
 
  // Complete PBR coverage for vegetation, painted surfaces, props and fabric.
  pbr('Foliage001', mats.foliage, 2, 2, .42);
@@ -551,7 +586,7 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
   tree.position.set(x,0,z);parent.add(tree);return tree;
 }
 function addCity(g, seed) {
-  const facade=[mats.facadeA,mats.facadeB,mats.facadeC,mats.facadeStone,mats.brickDark];
+  const facade=[mats.facadeA,mats.facadeB,mats.facadeC,mats.facadeStone,mats.brickDark,mats.brickAltA,mats.brickAltB,mats.facadeAltA,mats.facadeAltB,mats.plasterAltA,mats.plasterAltB,mats.concreteAltA,mats.concreteAltB];
   const windowGeo=new THREE.BoxGeometry(.78,1.08,.055);
   const litGeo=new THREE.BoxGeometry(.52,.72,.07);
   for(const side of [-1,1]) {
@@ -626,8 +661,8 @@ function addCity(g, seed) {
 function addIndustrial(g, seed) {
   for(const side of [-1,1]) {
     const x=side*10.2;
-    box(g,7.2,8.5,35,mats.concrete,x,4.2,0,false);
-    box(g,7.35,.35,35,mats.paintedMetal,x,8.55,0,false);
+    box(g,7.2,8.5,35,mats.concreteAltA,x,4.2,0,false);
+    box(g,7.35,.35,35,mats.corrugated,x,8.55,0,false);
     for(let z=-14;z<=14;z+=9) {
       box(g,.18,2.1,.18,mats.yellow,x-side*3.2,1.1,z);
       box(g,.18,2.1,.18,mats.yellow,x+side*3.2,1.1,z);
@@ -638,7 +673,7 @@ function addIndustrial(g, seed) {
       tank.position.set(x+side*2.1,10.45,z);g.add(tank);
       box(g,2.25,.18,2.25,mats.yellow,x+side*2.1,12.4,z);
     }
-    box(g,.55,13,.55,mats.oxidized,x-side*4.1,6.5,-17);
+    box(g,.55,13,.55,mats.metalAlt,x-side*4.1,6.5,-17);
     box(g,.8,.25,.8,mats.black,x-side*4.1,13.1,-17);
     for(let z=-17;z<=17;z+=8) {
       box(g,1.1,.9,.25,mats.blue,x-side*3.55,4.7,z);
@@ -646,8 +681,8 @@ function addIndustrial(g, seed) {
     }
   }
   for(const side of [-1,1]) for(let z=-16;z<=16;z+=16) {
-    box(g,1.4,1.2,1.5,mats.woodAlt,side*6.8,.65,z);
-    box(g,1.48,.12,1.58,mats.steel,side*6.8,1.3,z);
+    box(g,1.4,1.2,1.5,mats.woodAltA,side*6.8,.65,z);
+    box(g,1.48,.12,1.58,mats.walkway,side*6.8,1.3,z);
   }
 }
 function addNightQuarter(g, seed) {
@@ -670,8 +705,8 @@ function addDepot(g, seed) {
     }
   }
   for(let z=-16;z<=16;z+=16) {
-    box(g,1.5,1.1,1.4,mats.wood,-6.8,.65,z);
-    box(g,1.5,1.1,1.4,mats.wood,6.8,.65,z);
+    box(g,1.5,1.1,1.4,mats.woodAltB,-6.8,.65,z);
+    box(g,1.5,1.1,1.4,mats.woodAltA,6.8,.65,z);
   }
 }
 function addElevated(g, seed) {
