@@ -8,8 +8,8 @@ const $ = id => document.getElementById(id);
 const canvas = $('world');
 const scene = new THREE.Scene();
 const physicsWorld = new RAPIER.World({ x: 0, y: -24, z: 0 });
-scene.background = new THREE.Color(0x8999a8);
-scene.fog = new THREE.Fog(0x8999a8, 48, 190);
+scene.background = new THREE.Color(0x9dbbd2);
+scene.fog = new THREE.Fog(0xb8cbd8, 48, 185);
 const camera = new THREE.PerspectiveCamera( sixtyFive(), innerWidth / innerHeight, .1, 220 );
 function sixtyFive(){ return 64; }
 camera.position.set(0,5.6,11.8);
@@ -36,8 +36,8 @@ const fill = new THREE.DirectionalLight(0x7aa9dc,.8); fill.position.set(10,8,-15
 const mat=(color,roughness=.8,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
 const mats={
  concrete:mat(0x62676b,.94), building:mat(0x42464d,.82), glass:mat(0x182b3a,.22,.62), metal:mat(0x252b31,.45,.72), palm:mat(0x27664c,.78), lamp:mat(0xffd5a0,.25,.1,{emissive:0xffad59,emissiveIntensity:1.5}),
- grass:mat(0x454b4d), road:mat(0x20262d,.96), roadEdge:mat(0xe2a66c,.45,.12,{emissive:0x6b351b,emissiveIntensity:.18}),
- line:mat(0xe8e0ca,.72), bark:mat(0x554238), leaf:mat(0x1d6545), leaf2:mat(0x39845a),
+ grass:mat(0xe4edf2,.98), road:mat(0x353b40,.98), roadEdge:mat(0xe2a66c,.45,.12,{emissive:0x6b351b,emissiveIntensity:.18}),
+ line:mat(0xe8e0ca,.72), bark:mat(0x554238), leaf:mat(0x234a48,.9), leaf2:mat(0x426c68,.9), snow:mat(0xf1f7fa,.98), sleeper:mat(0x514b45,.92), rail:mat(0x9baab3,.24,.82),
  rock:mat(0x788c91), blue:mat(0x263b50,.42,.12), dark:mat(0x15202a,.65), skin:mat(0xe8b58f),
  visor:mat(0x102a3c,.18,.65), cyan:mat(0x4deaff,.25,.3,{emissive:0x087b91,emissiveIntensity:.35}),
  red:mat(0xef554b,.42), orange:mat(0xffb52f,.45), purple:mat(0x9264df,.4),
@@ -74,14 +74,21 @@ for(const x of [-4.5,4.5]){
  const edge=new THREE.Mesh(new THREE.BoxGeometry(.13,.12,440),mats.roadEdge); edge.position.set(x,.07,-85); scene.add(edge);
 }
 const dashes=[];
-for(const x of [-1.5,1.5]) for(let z=-280;z<100;z+=8){
- const dash=new THREE.Mesh(new THREE.BoxGeometry(.055,.025,3.2),mats.line); dash.position.set(x,.025,z); scene.add(dash); dashes.push(dash);
+// Three continuous railway tracks with instanced sleepers.
+const sleeperMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(2.75,.16,.34),mats.sleeper,420);
+const sleeperDummy=new THREE.Object3D();let sleeperIndex=0;
+for(let lane=0;lane<3;lane++)for(let z=-278;z<100;z+=2.7){sleeperDummy.position.set(lanes_placeholder(lane),.13,z);sleeperDummy.rotation.y=0;sleeperDummy.updateMatrix();sleeperMesh.setMatrixAt(sleeperIndex++,sleeperDummy.matrix)}
+sleeperMesh.count=sleeperIndex;sleeperMesh.instanceMatrix.needsUpdate=true;scene.add(sleeperMesh);
+for(const center of [-3,0,3]){
+ const ballast=new THREE.Mesh(new THREE.BoxGeometry(2.9,.13,440),mat(0x555d61,.98));ballast.position.set(center,.015,-85);scene.add(ballast);
+ for(const dx of [-.86,.86]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.2,440),mats.rail);rail.position.set(center+dx,.2,-85);rail.castShadow=true;scene.add(rail)}
 }
+function lanes_placeholder(i){return [-3,0,3][i]}
 const scenery=[];
 function addTree(x,z,scale=1){
  const g=new THREE.Group();
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.22*scale,1.7*scale,7),mats.bark); trunk.position.y=.85*scale; trunk.castShadow=true; g.add(trunk);
- for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry((1.25-i*.18)*scale,2.05*scale,7),i===1?mats.leaf2:mats.leaf);crown.position.y=(1.65+i*.62)*scale;crown.castShadow=true;g.add(crown)}
+ for(let i=0;i<3;i++){const radius=(1.25-i*.18)*scale,height=2.05*scale,y=(1.65+i*.62)*scale;const crown=new THREE.Mesh(new THREE.ConeGeometry(radius,height,7),i===1?mats.leaf2:mats.leaf);crown.position.y=y;crown.castShadow=true;g.add(crown);const cap=new THREE.Mesh(new THREE.ConeGeometry(radius*.82,height*.72,7),mats.snow);cap.position.y=y+.16*scale;cap.castShadow=true;g.add(cap)}
  g.position.set(x,0,z);scene.add(g);scenery.push(g);
 }
 function addRock(x,z,s){
@@ -118,7 +125,7 @@ function addCityBlock(side,z){
  const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.45,d*.72),mats.metal);roof.position.y=h+.12;g.add(roof);
  g.position.set(x,0,z);scene.add(g);scenery.push(g);
 }
-for(let z=-275;z<80;z+=23)for(const side of [-1,1])addCityBlock(side,z+(Math.random()-.5)*8);
+// Open snowy forest replaces dense city blocks for the winter railway route.
 function addPalm(x,z,s=1){
  const g=new THREE.Group(),trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.22*s,4.2*s,8),mats.bark);
  trunk.position.y=2.1*s;trunk.castShadow=true;g.add(trunk);
@@ -127,7 +134,7 @@ function addPalm(x,z,s=1){
  leaf.rotation.z=-Math.cos(a)*.95;leaf.rotation.x=Math.sin(a)*.95;g.add(leaf)}
  g.position.set(x,0,z);scene.add(g);scenery.push(g);
 }
-for(let z=-255;z<95;z+=30)for(const side of [-1,1])addPalm(side*7.2,z+Math.random()*8,.8+Math.random()*.35);
+// No palms in the winter route.
 function addStreetLamp(side,z){
  const g=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,5.5,8),mats.metal);
  pole.position.y=2.75;g.add(pole);
