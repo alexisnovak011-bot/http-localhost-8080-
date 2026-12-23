@@ -833,6 +833,27 @@ function addCity(g, seed) {
         box(g,.07,.24,.07,mats.oxidized,x-1.02,h+.18,panelZ-.62,false);
         box(g,.07,.24,.07,mats.oxidized,x+1.02,h+.18,panelZ+.62,false);
       }
+      // Exterior maintenance ladder and compact fire-escape landings add human-scale facade detail.
+      const ladderX=x+w*.39;
+      const ladderZ=z+6.19;
+      box(g,.075,Math.min(h-2,12),.075,mats.oxidized,ladderX-.34,Math.min(h-2,12)/2+1,ladderZ,false);
+      box(g,.075,Math.min(h-2,12),.075,mats.oxidized,ladderX+.34,Math.min(h-2,12)/2+1,ladderZ,false);
+      for(let rungY=2.1;rungY<Math.min(h-1,13);rungY+=.72) {
+        box(g,.72,.055,.075,mats.steel,ladderX,rungY,ladderZ+.035,false);
+      }
+      for(let landingY=5.1;landingY<h-1;landingY+=7.05) {
+        box(g,1.35,.11,.82,mats.steel,ladderX,landingY,ladderZ+.36,false);
+        box(g,1.35,.07,.07,mats.trim,ladderX,landingY+.55,ladderZ+.72,false);
+        for(const railX of [-.64,.64]) {
+          box(g,.07,.58,.07,mats.steel,ladderX+railX,landingY+.3,ladderZ+.72,false);
+        }
+      }
+      // Rainwater downpipe follows the building corner with offset inspection collars.
+      const pipeX=x+w*.49;
+      box(g,.09,h-.65,.09,mats.oxidized,pipeX,(h-.65)/2+.35,z+6.22,false);
+      for(let collarY=2.2;collarY<h-1;collarY+=4.7) {
+        box(g,.19,.075,.15,mats.steel,pipeX,collarY,z+6.22,false);
+      }
     }
     // Street-level trees, planters and warm street lamps.
     for(let z=-17;z<=17;z+=17) {
