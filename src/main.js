@@ -71,7 +71,7 @@ const mats = {
   ballast: material(0x77736a,.98), facadeA: material(0x9b8774,.88),
   facadeB: material(0x647987,.86), facadeC: material(0xb3a38c,.9),
   trim: material(0x343d43,.62,.22), foliage: material(0x426b4c,.92),
-  foliageLight: material(0x78945a,.9), bark: material(0x60432f,.96), brickDark: material(0x594a43,.92),
+  foliageLight: material(0x91b85a,.88), foliageDeep: material(0x285b36,.94), bark: material(0x49301f,.98), brickDark: material(0x594a43,.92),
   windowWarm: material(0x9ac9d4,.2,.18,{emissive:0xffc56a,emissiveIntensity:.42})
 };
 
@@ -259,13 +259,13 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
   const branchGeo=new THREE.CylinderGeometry(.025*scale,.075*scale,1.25*scale,8);
   for(let b=0;b<7;b++) {
     const a=b/7*Math.PI*2+rnd()*.35;
-    const branch=new THREE.Mesh(branchGeo,mats.wood);
+    const branch=new THREE.Mesh(branchGeo,mats.bark);
     branch.position.set(Math.cos(a)*.42*scale,(1.75+rnd()*.95)*scale,Math.sin(a)*.42*scale);
     branch.rotation.z=-Math.cos(a)*.62;branch.rotation.x=Math.sin(a)*.62;
     branch.castShadow=true;tree.add(branch);
   }
   const leafGeo=new THREE.IcosahedronGeometry(1,1);
-  for(const [mat,count] of [[mats.foliage,42],[mats.foliageLight,34]]) {
+  for(const [mat,count] of [[mats.foliageDeep,30],[mats.foliage,34],[mats.foliageLight,22]]) {
     const leaves=new THREE.InstancedMesh(leafGeo,mat,count);
     const dummy=new THREE.Object3D();
     for(let i=0;i<count;i++) {
@@ -273,7 +273,7 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
       const h=(rnd()*2.45+.35)*scale;
       const radial=(.18+rnd()*1.02)*scale;
       dummy.position.set(Math.cos(a)*radial,(2.05*scale+h),Math.sin(a)*radial);
-      const size=(.19+rnd()*.26)*scale;
+      const size=(.17+rnd()*.22)*scale;
       dummy.scale.set(size*(.78+rnd()*.65),size*(.72+rnd()*.72),size*(.78+rnd()*.65));
       dummy.rotation.set(rnd()*.7,rnd()*Math.PI*2,rnd()*.7);dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);
     }
@@ -342,9 +342,10 @@ function addCity(g, seed) {
     }
     // Street-level trees, planters and warm street lamps.
     for(let z=-17;z<=17;z+=17) {
-      const x=side*5.85;
-      addLushTree(g,x,z,.86,seed+Math.round(z*7)+side*19);
-      box(g,1.55,.42,1.55,mats.concrete,x,.22,z,false);
+      // Keep city trees in a dedicated foreground planting strip, away from building footprints.
+      const x=side*4.95;
+      addLushTree(g,x,z,.68,seed+Math.round(z*7)+side*19);
+      box(g,1.38,.34,1.38,mats.trim,x,.18,z,false);
       box(g,.12,4.8,.12,mats.trim,side*5.7,2.4,z+3,false);
       box(g,.8,.09,.28,mats.lamp,side*5.7,4.72,z+3,false);
     }
@@ -435,7 +436,7 @@ function buildSegment(g, seed) {
     addStation(g,seed+1);
     for(const side of [-1,1]) {
       for(let z=-18;z<=18;z+=12) {
-        addLushTree(g,side*(8.4+Math.random()*2),z,1.18,seed+z*11+side*23);
+        addLushTree(g,side*(9.6+Math.random()*1.1),z,.92,seed+z*11+side*23);
       }
     }
   } else if(kind===4) addIndustrial(g,seed);
