@@ -354,6 +354,17 @@ let vibrationEnabled = store.get('or3d_vibration', '1') === '1';
 let selectedSkin = Number(store.get('or3d_skin', '0'));
 let xp = Number(store.get('or3d_xp','0'));
 let ownedSkins = (()=>{try{return new Set(JSON.parse(store.get('or3d_owned','[0]')))}catch{return new Set([0])}})(); ownedSkins.add(0);
+const upgradeLevels = (()=>{try{const v=JSON.parse(store.get('or3d_upgrades','{}'));return {coin:Math.max(0,Math.min(3,Number(v.coin)||0)),magnet:Math.max(0,Math.min(5,Number(v.magnet)||0)),double:Math.max(0,Math.min(5,Number(v.double)||0)),shield:Math.max(0,Math.min(2,Number(v.shield)||0))}}catch{return {coin:0,magnet:0,double:0,shield:0}}})();
+const upgradeCatalog=[
+ {id:'coin',name:'Монетный бонус',desc:'Дополнительные монеты за каждый подобранный жетон.',max:3,baseCost:350,effect:l=>'+'+l+' монеты к каждому жетону'},
+ {id:'magnet',name:'Супермагнит',desc:'Увеличивает время притяжения монет.',max:5,baseCost:280,effect:l=>'+'+(l*3)+' сек. к магниту'},
+ {id:'double',name:'Удвоитель дохода',desc:'Продлевает действие бонуса двойных монет.',max:5,baseCost:320,effect:l=>'+'+(l*2)+' сек. к ×2'},
+ {id:'shield',name:'Усиленный щит',desc:'Позволяет выдержать больше столкновений за один забег.',max:2,baseCost:520,effect:l=>'+'+l+' заряд к ёмкости щита'}
+];
+const upgradeCost=u=>Math.round(u.baseCost*Math.pow(1.72,upgradeLevels[u.id]));
+const saveUpgrades=()=>store.set('or3d_upgrades',JSON.stringify(upgradeLevels));
+function refreshWallet(){const el=$('wallet');if(el)el.textContent=totalCoins.toLocaleString('ru-RU');}
+
 const skinCatalog=[
 {name:'Уличный бегун',cost:0,hoodie:0x13a9b5,pants:0x18283c,cap:0xf34e46,shoe:0xf1eee2},
 {name:'Неоновый спринтер',cost:250,hoodie:0x8c55e8,pants:0x20203c,cap:0x32d8ef,shoe:0xf4f0ff},
@@ -1297,7 +1308,7 @@ function showInfo(kind) {
  if(kind==='missions'){
   content.innerHTML='<div class="progress-summary">УРОВЕНЬ '+level()+' · '+xp+' XP · '+totalCoins+' МОНЕТ</div>'+missionList().map(m=>'<div class="info-row"><b>'+m.name+'</b><span>'+m.desc+'</span><span class="info-value">'+m.value+' · НАГРАДА '+m.reward+'</span><button class="secondary-btn" data-claim="'+m.id+'" '+(!m.done||m.claimed?'disabled':'')+'>'+(m.claimed?'ПОЛУЧЕНО':m.done?'ЗАБРАТЬ НАГРАДУ':'В ПРОЦЕССЕ')+'</button></div>').join('');
  }else if(kind==='garage'){
-  content.innerHTML='<div class="progress-summary">БАЛАНС: '+totalCoins+' МОНЕТ · ОТКРЫТО '+ownedSkins.size+'/'+skinCatalog.length+'</div>'+skinCatalog.map((s,i)=>'<div class="info-row"><b>'+s.name+'</b><span>Уникальная экипировка персонажа</span><span class="info-value">'+(s.cost?s.cost+' МОНЕТ':'БЕСПЛАТНО')+'</span><button class="secondary-btn skin-action" data-skin="'+i+'">'+(selectedSkin===i?'ВЫБРАНО':ownedSkins.has(i)?'ВЫБРАТЬ':totalCoins>=s.cost?'КУПИТЬ':'НУЖНО ЕЩЁ '+(s.cost-totalCoins))+'</button></div>').join('');
+  content.innerHTML='<div class="progress-summary">БАЛАНС: '+totalCoins.toLocaleString('ru-RU')+' МОНЕТ · ОТКРЫТО '+ownedSkins.size+'/'+skinCatalog.length+'</div><h3 class="shop-section-title">ОБРАЗЫ БЕГУНА</h3>'+skinCatalog.map((s,i)=>'<div class="info-row"><b>'+s.name+'</b><span>Уникальная экипировка персонажа</span><span class="info-value">'+(s.cost?s.cost+' МОНЕТ':'БЕСПЛАТНО')+'</span><button class="secondary-btn skin-action" data-skin="'+i+'">'+(selectedSkin===i?'ВЫБРАНО':ownedSkins.has(i)?'ВЫБРАТЬ':totalCoins>=s.cost?'КУПИТЬ':'НУЖНО ЕЩЁ '+(s.cost-totalCoins))+'</button></div>').join('')+'<h3 class="shop-section-title">УЛУЧШЕНИЯ НАВСЕГДА</h3>'+upgradeCatalog.map(u=>{const lv=upgradeLevels[u.id],cost=upgradeCost(u);return '<div class="info-row"><b>'+u.name+' · УРОВЕНЬ '+lv+'/'+u.max+'</b><span>'+u.desc+'</span><span class="info-value">'+u.effect(lv)+(lv<u.max?' · СЛЕДУЮЩИЙ: '+u.effect(lv+1):' · МАКСИМУМ')+'</span><button class="secondary-btn" data-upgrade="'+u.id+'" '+(lv>=u.max||totalCoins<cost?'disabled':'')+'>'+(lv>=u.max?'МАКСИМУМ':totalCoins>=cost?'УЛУЧШИТЬ · '+cost+' МОНЕТ':'НУЖНО ЕЩЁ '+(cost-totalCoins))+'</button></div>'}).join('');
  }else{
   content.innerHTML='<div class="info-row"><b>Вибрация</b><span>Отклик при сборе монет и столкновениях.</span><span class="info-value">'+(vibrationEnabled?'ВКЛ':'ВЫКЛ')+'</span><button class="secondary-btn" id="vibration-toggle">ПЕРЕКЛЮЧИТЬ</button></div><div class="info-row"><b>Управление</b><span>Свайпы или экранные кнопки: влево, вправо, прыжок и подкат.</span><span class="info-value">СЕНСОРНОЕ</span></div>';
  }
@@ -1313,7 +1324,7 @@ function startRun() {
   for(const a of [...obstacles,...pickups])removeMesh(a.mesh);
   obstacles.length=0;pickups.length=0;
   for(const p of particles)removeMesh(p.mesh);particles.length=0;
-  running=true;paused=false;$('pause-overlay').classList.add('hidden');$('info-overlay').classList.add('hidden');$('touch-controls').style.display='block';$('pause-button').style.display='block';distance=0;coins=0;speed=worldSpeedStart;elapsed=0;lastShownDistance=-1;lastProgressTick=-1;
+  running=true;paused=false;$('pause-overlay').classList.add('hidden');$('info-overlay').classList.add('hidden');$('touch-controls').style.display='block';$('pause-button').style.display='block';distance=0;coins=0;speed=worldSpeedStart;elapsed=0;refreshWallet();lastShownDistance=-1;lastProgressTick=-1;
   lane=1;laneTarget=1;jumpY=0;jumpV=0;slideTime=0;hitReact=0;animBlend=0;runPhase=0;spawnTimer=.8;powerTimer=9;magnetTime=0;doubleTime=0;shield=0;
   player.root.position.set(0,0,2.5);player.root.scale.set(1,1,1);
   $('distance').textContent='0 м';$('coins').textContent='0';$('power-status').textContent='';
@@ -1329,8 +1340,8 @@ function endRun() {
   if(score>best){best=score;store.set('or3d_best',best)}
   applySkin(selectedSkin);
 $('touch-controls').style.display='none';$('pause-button').style.display='none';
-$('best').textContent=best+' м';$('menu-best').textContent=best+' м';
-  $('intro').textContent='Забег окончен! '+score+' м · '+coins+' монет · +'+earnedXP+' XP. Уровень '+level()+'.';
+$('best').textContent=best+' м';$('menu-best').textContent=best+' м';refreshWallet();
+  $('intro').textContent='Забег окончен! '+score+' м · '+coins+' монет за забег · баланс '+totalCoins.toLocaleString('ru-RU')+' · +'+earnedXP+' XP. Уровень '+level()+'.';
   $('play').innerHTML='ЕЩЁ РАЗ <span>↻</span>';
   $('overlay').classList.remove('hidden');$('touch-hint').style.opacity='0';
   $('flash').classList.add('hit');setTimeout(()=>$('flash').classList.remove('hit'),170);
@@ -1365,15 +1376,17 @@ $('info-content').addEventListener('click',e=>{
  const claim=e.target.closest('[data-claim]');
  if(claim){const m=missionList().find(x=>x.id===claim.dataset.claim);if(m&&m.done&&!m.claimed){
   daily.claimed.push(m.id);totalCoins+=m.reward;xp+=m.reward;
-  store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp);saveDaily();showInfo('missions');
+  store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp);saveDaily();refreshWallet();showInfo('missions');
  }}
  const b=e.target.closest('[data-skin]');
  if(b){const id=Number(b.dataset.skin),skin=skinCatalog[id];if(!skin)return;
   if(!ownedSkins.has(id)){if(totalCoins<skin.cost){b.textContent='НЕ ХВАТАЕТ МОНЕТ';return}
    totalCoins-=skin.cost;ownedSkins.add(id);store.set('or3d_coins',totalCoins);store.set('or3d_owned',JSON.stringify([...ownedSkins]));
   }
-  applySkin(id);showInfo('garage');
+  applySkin(id);refreshWallet();showInfo('garage');
  }
+ const up=e.target.closest('[data-upgrade]');
+ if(up){const u=upgradeCatalog.find(x=>x.id===up.dataset.upgrade);if(u){const lv=upgradeLevels[u.id],cost=upgradeCost(u);if(lv<u.max&&totalCoins>=cost){totalCoins-=cost;upgradeLevels[u.id]++;saveUpgrades();store.set('or3d_coins',totalCoins);refreshWallet();showInfo('garage')}}}
  if(e.target.id==='vibration-toggle'){vibrationEnabled=!vibrationEnabled;store.set('or3d_vibration',vibrationEnabled?'1':'0');showInfo('settings')}
 });
 $('touch-controls').addEventListener('pointerdown',e=>{
@@ -1392,7 +1405,7 @@ addEventListener('keydown',e=>{
   if(e.code==='ArrowDown'||e.code==='KeyS')slide();
   if(!running&&(e.code==='Enter'||e.code==='Space'))startRun();
 });
-$('best').textContent=best+' м';$('menu-best').textContent=best+' м';
+$('best').textContent=best+' м';$('menu-best').textContent=best+' м';refreshWallet();
 
 function animate() {
   requestAnimationFrame(animate);
@@ -1504,10 +1517,10 @@ function animate() {
       }
       if(p.mesh.position.z>17){removeMesh(p.mesh);pickups.splice(i,1);continue}
       if(Math.abs(p.mesh.position.x-player.root.position.x)<.85&&Math.abs(p.mesh.position.z-2.5)<1.15) {
-        if(p.type==='coin'){const gain=doubleTime>0?2:1;coins+=gain;totalCoins+=gain;daily.coins+=gain;xp+=2*gain;$('coins').textContent=coins;store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp);saveDaily();if(vibrationEnabled&&navigator.vibrate)navigator.vibrate(8);burst(p.mesh.position.x,1.4,p.mesh.position.z,0xffd34f,7)}
-        else if(p.type==='magnet'){magnetTime=12;daily.powers++;saveDaily();$('power-status').textContent='МАГНИТ 12с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0x45e8ff,16)}
-        else if(p.type==='double'){doubleTime=10;daily.powers++;saveDaily();$('power-status').textContent='МОНЕТЫ ×2 · 10с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0xffd34f,18)}
-        else{shield=Math.min(2,shield+1);daily.powers++;saveDaily();$('power-status').textContent='ЩИТ: '+shield;burst(p.mesh.position.x,1.5,p.mesh.position.z,0x66ffb5,16)}
+        if(p.type==='coin'){const gain=(doubleTime>0?2:1)+upgradeLevels.coin;coins+=gain;totalCoins+=gain;daily.coins+=gain;xp+=2*gain;$('coins').textContent=coins;store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp);saveDaily();refreshWallet();if(vibrationEnabled&&navigator.vibrate)navigator.vibrate(8);burst(p.mesh.position.x,1.4,p.mesh.position.z,0xffd34f,7)}
+        else if(p.type==='magnet'){magnetTime=12+upgradeLevels.magnet*3;daily.powers++;saveDaily();$('power-status').textContent='МАГНИТ 12с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0x45e8ff,16)}
+        else if(p.type==='double'){doubleTime=10+upgradeLevels.double*2;daily.powers++;saveDaily();$('power-status').textContent='МОНЕТЫ ×2 · 10с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0xffd34f,18)}
+        else{shield=Math.min(2+upgradeLevels.shield,shield+1);daily.powers++;saveDaily();$('power-status').textContent='ЩИТ: '+shield;burst(p.mesh.position.x,1.5,p.mesh.position.z,0x66ffb5,16)}
         removeMesh(p.mesh);pickups.splice(i,1);
       }
     }
