@@ -20,6 +20,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Restore cached ambientCG PBR textures
+        uses: actions/cache@v4
+        with:
+          path: public/textures
+          key: ambientcg-pbr-1k-v1-${{ runner.os }}
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Check JavaScript syntax
@@ -36,6 +41,18 @@ jobs:
           headers = {"User-Agent": "ObstacleRush3D/1.0 (CC0 texture downloader)"}
 
           def download_asset(asset):
+              prefix = asset + "_1K-JPG_"
+              cached = {
+                  kind: any(
+                      name.startswith(prefix)
+                      and name.endswith("_" + kind + ".jpg")
+                      and os.path.getsize(os.path.join(output, name)) >= 1024
+                      for name in os.listdir(output)
+                  )
+                  for kind in required
+              }
+              if all(cached.values()):
+                  return f"{asset}: restored from Actions cache (3 PBR maps)"
               filename = f"{asset}_1K-JPG.zip"
               url = "https://ambientcg.com/get?file=" + filename
               last_error = None
