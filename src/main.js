@@ -254,77 +254,87 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
   let state=(seed*1664525+1013904223)>>>0;
   const rnd=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
   const tree=new THREE.Group();
-  // Smooth tapered trunk; roots stay low and merge into the ground instead of
-  // forming sharp spokes around the planter.
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.27*scale,3.55*scale,14,3),mats.bark);
-  trunk.position.y=1.77*scale;trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
-  const rootGeo=new THREE.CylinderGeometry(.025*scale,.105*scale,.48*scale,10);
-  for(let r=0;r<4;r++) {
-    const a=r/4*Math.PI*2+rnd()*.3;
-    const root=new THREE.Mesh(rootGeo,mats.bark);
-    root.position.set(Math.cos(a)*.17*scale,.12*scale,Math.sin(a)*.17*scale);
-    root.rotation.z=Math.cos(a)*.48;root.rotation.x=-Math.sin(a)*.48;
-    root.castShadow=true;tree.add(root);
-  }
-  // Branches rise into the canopy and terminate inside the foliage.
-  const branchGeo=new THREE.CylinderGeometry(.018*scale,.065*scale,1,9,1);
-  for(let b=0;b<8;b++) {
-    const a=b/8*Math.PI*2+rnd()*.25;
-    const y=(1.95+rnd()*.72)*scale;
-    const length=(.58+rnd()*.34)*scale;
-    const start=new THREE.Vector3(Math.cos(a)*.05*scale,y,Math.sin(a)*.05*scale);
-    const finish=new THREE.Vector3(Math.cos(a)*length,(y+.7+rnd()*.3)*scale,Math.sin(a)*length);
-    const delta=finish.clone().sub(start);
-    const branch=new THREE.Mesh(branchGeo,mats.bark);
-    branch.position.copy(start).add(finish).multiplyScalar(.5);
-    branch.scale.y=delta.length();
-    branch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+  const barkMat=mats.bark;
+  // A continuous trunk and restrained scaffold branches; no exposed black spikes.
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.115*scale,.30*scale,3.8*scale,18,5),barkMat);
+  trunk.position.y=1.9*scale;trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
+  const branchGeo=new THREE.CylinderGeometry(.012*scale,.065*scale,1,8,1);
+  const branchCount=13;
+  for(let b=0;b<branchCount;b++) {
+    const a=b/branchCount*Math.PI*2+rnd()*.22;
+    const tier=b%4;
+    const sy=(1.8+tier*.43+rnd()*.18)*scale;
+    const len=(.52+rnd()*.38)*scale;
+    const p0=new THREE.Vector3(Math.cos(a)*.06*scale,sy,Math.sin(a)*.06*scale);
+    const p1=new THREE.Vector3(Math.cos(a)*len,(sy+.45+rnd()*.35)*scale,Math.sin(a)*len);
+    const v=p1.clone().sub(p0);
+    const branch=new THREE.Mesh(branchGeo,barkMat);
+    branch.position.copy(p0).add(p1).multiplyScalar(.5);
+    branch.scale.y=v.length();
+    branch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());
     branch.castShadow=true;tree.add(branch);
   }
-  // Smooth, overlapping canopy masses: irregular placement avoids the
-  // repeated polygon-ball look and gives each tree a distinct silhouette.
-  const centers=[
-    [0,4.35,0,.76,1.05,.72],
-    [-.62,3.85,.08,.72,.83,.68],[.62,3.95,-.08,.75,.9,.72],
-    [-.28,4.55,.55,.72,.86,.66],[.34,4.48,-.52,.73,.9,.68],
-    [-.72,4.48,-.38,.62,.75,.62],[.68,4.32,.4,.66,.82,.65],
-    [0,3.72,.62,.62,.68,.62],[.08,4.95,.05,.57,.67,.56],
-    [-.95,4.12,.28,.48,.65,.52],[.94,4.02,-.25,.5,.68,.5]
-  ];
-  const smoothLeafGeo=new THREE.SphereGeometry(1,16,12);
-  for(const [mat,layer] of [[mats.foliageDeep,0],[mats.foliage,1],[mats.foliageLight,2]]) {
-    const canopy=new THREE.InstancedMesh(smoothLeafGeo,mat,centers.length);
-    const dummy=new THREE.Object3D();
-    centers.forEach((c,i)=>{
-      const jitter=layer===0?0:(rnd()-.5)*.16;
-      const variation=.9+rnd()*.2;
-      dummy.position.set((c[0]+jitter)*scale,(c[1]+(rnd()-.5)*.12)*scale,(c[2]-jitter)*scale);
-      dummy.scale.set(c[3]*scale*variation,c[4]*scale*variation,c[5]*scale*variation);
-      dummy.rotation.set((rnd()-.5)*.22,rnd()*Math.PI*2,(rnd()-.5)*.22);
-      dummy.updateMatrix();canopy.setMatrixAt(i,dummy.matrix);
-    });
-    canopy.instanceMatrix.needsUpdate=true;canopy.castShadow=true;canopy.receiveShadow=true;tree.add(canopy);
+  // One detailed, pointed leaf blade is instanced hundreds of times. The
+  // canopy is made from foliage, not polygon spheres, so it reads as a tree.
+  const leafGeo=new THREE.BufferGeometry();
+  leafGeo.setAttribute('position',new THREE.Float32BufferAttribute([
+    0,0,0, -.52,.28,0, 0,.58,.075, .52,.28,0, 0,1,0
+  ],3));
+  leafGeo.setIndex([0,1,2, 0,2,3, 3,2,4, 2,1,0, 3,0,2, 4,2,3]);
+  leafGeo.computeVertexNormals();
+  const leafMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.86,metalness:0,side:THREE.DoubleSide});
+  const leafCount=760;
+  const leaves=new THREE.InstancedMesh(leafGeo,leafMat,leafCount);
+  leaves.frustumCulled=false;
+  const dummy=new THREE.Object3D();
+  const color=new THREE.Color();
+  for(let i=0;i<leafCount;i++) {
+    // Layered irregular ellipsoid distribution, fuller at the outer crown.
+    const u=rnd()*Math.PI*2;
+    const v=Math.acos(2*rnd()-1);
+    const shell=.52+rnd()*.52;
+    const nx=Math.sin(v)*Math.cos(u);
+    const ny=Math.cos(v);
+    const nz=Math.sin(v)*Math.sin(u);
+    const crownY=4.25*scale;
+    dummy.position.set(nx*1.12*scale*shell,
+      crownY+ny*1.38*scale*shell,
+      nz*.98*scale*shell);
+    const direction=new THREE.Vector3(
+      nx*.78+(rnd()-.5)*.55,
+      .22+Math.abs(ny)*.62+rnd()*.5,
+      nz*.78+(rnd()-.5)*.55
+    ).normalize();
+    dummy.position.y=Math.max(2.85*scale,dummy.position.y);
+    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
+    const length=(.27+rnd()*.28)*scale;
+    dummy.scale.set(length*(.48+rnd()*.3),length,.8+rnd()*.5);
+    dummy.rotateY(rnd()*Math.PI*2);
+    dummy.updateMatrix();
+    leaves.setMatrixAt(i,dummy.matrix);
+    // Natural green variation: deep inner leaves, sunlit outer leaves.
+    const shade=.27+rnd()*.38+(ny>0?.12:0);
+    color.setHSL(.27+rnd()*.055, .38+rnd()*.24, Math.min(.62,shade));
+    leaves.setColorAt(i,color);
   }
-  // Smaller smooth leaf masses fill gaps and soften the canopy edge.
-  const detailGeo=new THREE.SphereGeometry(1,10,8);
-  for(const [mat,count] of [[mats.foliageDeep,24],[mats.foliage,34],[mats.foliageLight,18]]) {
-    const detail=new THREE.InstancedMesh(detailGeo,mat,count);
-    const dummy=new THREE.Object3D();
-    for(let i=0;i<count;i++) {
-      const a=rnd()*Math.PI*2;
-      const y=(3.35+rnd()*1.75)*scale;
-      const radial=(.25+rnd()*.88)*scale;
-      const size=(.13+rnd()*.16)*scale;
-      dummy.position.set(Math.cos(a)*radial,y,Math.sin(a)*radial);
-      dummy.scale.set(size*(.9+rnd()*.7),size*(1+rnd()*.45),size*(.9+rnd()*.7));
-      dummy.rotation.set((rnd()-.5)*.45,rnd()*Math.PI*2,(rnd()-.5)*.45);
-      dummy.updateMatrix();detail.setMatrixAt(i,dummy.matrix);
-    }
-    detail.instanceMatrix.needsUpdate=true;detail.castShadow=true;detail.receiveShadow=true;tree.add(detail);
+  leaves.instanceMatrix.needsUpdate=true;
+  if(leaves.instanceColor) leaves.instanceColor.needsUpdate=true;
+  leaves.castShadow=true;leaves.receiveShadow=true;tree.add(leaves);
+  // Fine outer leaf tips break up the silhouette and conceal branch ends.
+  const tipGeo=new THREE.SphereGeometry(1,8,6);
+  const tipMat=new THREE.MeshStandardMaterial({color:0x5b8d3f,roughness:.92});
+  const tips=new THREE.InstancedMesh(tipGeo,tipMat,42);
+  for(let i=0;i<42;i++) {
+    const a=rnd()*Math.PI*2, h=(3.55+rnd()*1.55)*scale;
+    const radius=(.72+rnd()*.65)*scale, s=(.075+rnd()*.075)*scale;
+    dummy.position.set(Math.cos(a)*radius,h,Math.sin(a)*radius);
+    dummy.scale.set(s,s*(1.2+rnd()),s);
+    dummy.rotation.set(rnd(),rnd()*Math.PI*2,rnd());
+    dummy.updateMatrix();tips.setMatrixAt(i,dummy.matrix);
   }
+  tips.instanceMatrix.needsUpdate=true;tips.castShadow=true;tree.add(tips);
   tree.position.set(x,0,z);parent.add(tree);return tree;
 }
-
 function addCity(g, seed) {
   const facade=[mats.facadeA,mats.facadeB,mats.facadeC,mats.brickDark];
   const windowGeo=new THREE.BoxGeometry(.78,1.08,.055);
