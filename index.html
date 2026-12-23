@@ -31,9 +31,39 @@
         <p id="intro">Ускоряйся по трём путям! Уворачивайся от поездов, перепрыгивай барьеры, скользи под балками и собирай монеты.</p>
         <div class="record-line">ЛУЧШИЙ РЕЗУЛЬТАТ <b id="menu-best">0 м</b></div>
         <button id="play">НАЧАТЬ ЗАБЕГ <span>→</span></button>
+        <div class="menu-actions">
+          <button class="secondary-btn" id="missions-open">ЗАДАНИЯ</button>
+          <button class="secondary-btn" id="garage-open">ГАРАЖ</button>
+          <button class="secondary-btn" id="settings-open">НАСТРОЙКИ</button>
+        </div>
         <small class="controls-hint">СВАЙП ВЛЕВО / ВПРАВО — СМЕНА ПУТИ<br>СВАЙП ВВЕРХ — ПРЫЖОК · ВНИЗ — ПОДКАТ<br>СОБИРАЙ МОНЕТЫ, МАГНИТЫ И ЩИТЫ</small>
       </div>
     </section>
+    <section id="pause-overlay" class="overlay hidden">
+      <div class="panel compact-panel">
+        <div class="eyebrow">ЗАБЕГ ПРИОСТАНОВЛЕН</div>
+        <h2>ПЕРЕДЫШКА</h2>
+        <p>Пробежка остановлена. Готов продолжить?</p>
+        <button id="resume">ПРОДОЛЖИТЬ <span>▶</span></button>
+        <button id="restart" class="secondary-btn">НАЧАТЬ ЗАНОВО</button>
+        <button id="quit-run" class="secondary-btn">В ГЛАВНОЕ МЕНЮ</button>
+      </div>
+    </section>
+    <section id="info-overlay" class="overlay hidden">
+      <div class="panel compact-panel">
+        <button id="info-close" class="close-btn" aria-label="Закрыть">×</button>
+        <div class="eyebrow" id="info-eyebrow">ПРОГРЕСС</div>
+        <h2 id="info-title">ЗАДАНИЯ</h2>
+        <div id="info-content" class="info-content"></div>
+      </div>
+    </section>
+    <button id="pause-button" class="pause-button" aria-label="Пауза">Ⅱ</button>
+    <div class="touch-controls" id="touch-controls">
+      <button data-control="left" aria-label="Влево">‹</button>
+      <button data-control="right" aria-label="Вправо">›</button>
+      <button data-control="jump" aria-label="Прыжок">↑</button>
+      <button data-control="slide" aria-label="Подкат">↓</button>
+    </div>
     <div class="touch-hint" id="touch-hint">← → СМЕНА ПУТИ · ↑ ПРЫЖОК · ↓ ПОДКАТ</div>
     <div class="flash" id="flash"></div>
   </main>
