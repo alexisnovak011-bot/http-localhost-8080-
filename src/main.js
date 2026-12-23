@@ -353,7 +353,7 @@ let totalCoins = Number(store.get('or3d_coins', '0'));
 let lifetimeStats=(()=>{try{return {runs:0,coins:0,distance:0,jumps:0,slides:0,powers:0,...JSON.parse(store.get('or3d_lifetime','{}'))}}catch{return {runs:0,coins:0,distance:0,jumps:0,slides:0,powers:0}}})();
 let achievementClaims=(()=>{try{return new Set(JSON.parse(store.get('or3d_achievement_claims','[]')))}catch{return new Set()}})();
 let contractClaims=(()=>{try{return new Set(JSON.parse(store.get('or3d_contract_claims','[]')))}catch{return new Set()}})();
-function trackStat(key,amount=1){lifetimeStats[key]=(lifetimeStats[key]||0)+amount;if(key!=='distance')store.set('or3d_lifetime',JSON.stringify(lifetimeStats));}
+function trackStat(key,amount=1){lifetimeStats[key]=(lifetimeStats[key]||0)+amount;}
 let vibrationEnabled = store.get('or3d_vibration', '1') === '1';
 let selectedSkin = Number(store.get('or3d_skin', '0'));
 let xp = Number(store.get('or3d_xp','0'));
@@ -411,6 +411,8 @@ const segments = [], obstacles = [], pickups = [], particles = [];
 // Shared GPU resources are never disposed when a temporary object is recycled.
 const sharedGeometries = new WeakSet();
 const sharedMaterials = new WeakSet();
+const geometryCache = new Map();
+function cachedGeometry(key,create){let geometry=geometryCache.get(key);if(!geometry){geometry=create();geometryCache.set(key,geometry);sharedGeometries.add(geometry)}return geometry;}
 const particleGeometry = new THREE.IcosahedronGeometry(.055,0);
 sharedGeometries.add(particleGeometry);
 const particleMaterials = new Map();
@@ -419,7 +421,7 @@ sharedGeometries.add(coinGeometry);
 const segmentLength = 48, segmentCount = 12;
 
 function box(parent, w, h, d, mat, x, y, z, cast=true) {
-  const geometry = new THREE.BoxGeometry(w,h,d);
+  const geometry = cachedGeometry('box:'+w+','+h+','+d,()=>new THREE.BoxGeometry(w,h,d));
   const uv = geometry.attributes.uv;
   const faceScale = [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
   for (let face=0; face<6; face++) {
@@ -435,7 +437,7 @@ function box(parent, w, h, d, mat, x, y, z, cast=true) {
   parent.add(mesh); return mesh;
 }
 function plane(parent, w, h, mat, x, y, z, horizontal=false) {
-  const geometry = new THREE.PlaneGeometry(w,h);
+  const geometry = cachedGeometry('plane:'+w+','+h,()=>new THREE.PlaneGeometry(w,h));
   const uv = geometry.attributes.uv;
   for (let i=0; i<uv.count; i++) uv.setXY(i, uv.getX(i)*w, uv.getY(i)*h);
   uv.needsUpdate = true;
@@ -465,7 +467,7 @@ const graffitiMats = [0,1,2].map(i => new THREE.MeshStandardMaterial({
 function addTrack(g, center) {
   // Layered ballast with individually varied stones for a more convincing rail bed.
   box(g,2.95,.24,48,mats.gravel,center,-.12,0,false);
-  const stoneGeo=new THREE.DodecahedronGeometry(.075,0);
+  const stoneGeo=cachedGeometry('track-stone',()=>new THREE.DodecahedronGeometry(.075,0));
   const stones=new THREE.InstancedMesh(stoneGeo,mats.concrete,420);
   const d=new THREE.Object3D(), stoneColor=new THREE.Color();
   let seed=Math.round((center+4)*997)+31;
@@ -588,7 +590,8 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
     addLushTree.branchGeo=new THREE.CylinderGeometry(.012,.065,1,8,2);
     sharedGeometries.add(addLushTree.branchGeo);
   }
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.115*scale,.29*scale,3.8*scale,12,3),mats.bark);
+  const trunkGeo=cachedGeometry('tree-trunk:'+scale,()=>new THREE.CylinderGeometry(.115*scale,.29*scale,3.8*scale,12,3));
+  const trunk=new THREE.Mesh(trunkGeo,mats.bark);
   trunk.position.y=1.9*scale;trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
 
   // Branches are batched into one instanced draw call instead of 39 separate meshes.
@@ -625,7 +628,8 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
   const leafCount=840;
   const lowerLeafCount=500;
   const leaves=new THREE.InstancedMesh(addLushTree.leafGeo,addLushTree.leafMat,leafCount);
-  leaves.frustumCulled=false;
+  leaves.computeBoundingSphere();
+  leaves.frustumCulled=true;
   const color=new THREE.Color();
   for(let i=0;i<leafCount;i++) {
     let px,py,pz,nx,ny,nz;
@@ -663,8 +667,8 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
 }
 function addCity(g, seed) {
   const facade=[mats.facadeA,mats.facadeB,mats.facadeC,mats.facadeStone,mats.brickDark,mats.brickAltA,mats.brickAltB,mats.facadeAltA,mats.facadeAltB,mats.plasterAltA,mats.plasterAltB,mats.concreteAltA,mats.concreteAltB];
-  const windowGeo=new THREE.BoxGeometry(.78,1.08,.055);
-  const litGeo=new THREE.BoxGeometry(.52,.72,.07);
+  const windowGeo=cachedGeometry('city-window',()=>new THREE.BoxGeometry(.78,1.08,.055));
+  const litGeo=cachedGeometry('city-lit-window',()=>new THREE.BoxGeometry(.52,.72,.07));
   for(const side of [-1,1]) {
     // Layered city blocks with varied heights, setbacks, cornices and window grids.
     for(let b=0;b<4;b++) {
@@ -678,10 +682,10 @@ function addCity(g, seed) {
       const windows=new THREE.InstancedMesh(windowGeo,mats.glass,48);
       const lights=new THREE.InstancedMesh(litGeo,mats.windowWarm,24);
       // Raised metal frames, deep sills and lintels give every opening real depth.
-      const verticalFrame=new THREE.InstancedMesh(new THREE.BoxGeometry(.075,1.18,.16),mats.trim,96);
-      const horizontalFrame=new THREE.InstancedMesh(new THREE.BoxGeometry(.91,.075,.16),mats.steel,96);
-      const sills=new THREE.InstancedMesh(new THREE.BoxGeometry(1.02,.11,.24),mats.concrete,48);
-      const airCons=new THREE.InstancedMesh(new THREE.BoxGeometry(.58,.28,.34),mats.steel,18);
+      const verticalFrame=new THREE.InstancedMesh(cachedGeometry('city-window-vframe',()=>new THREE.BoxGeometry(.075,1.18,.16)),mats.trim,96);
+      const horizontalFrame=new THREE.InstancedMesh(cachedGeometry('city-window-hframe',()=>new THREE.BoxGeometry(.91,.075,.16)),mats.steel,96);
+      const sills=new THREE.InstancedMesh(cachedGeometry('city-window-sill',()=>new THREE.BoxGeometry(1.02,.11,.24)),mats.concrete,48);
+      const airCons=new THREE.InstancedMesh(cachedGeometry('city-ac-unit',()=>new THREE.BoxGeometry(.58,.28,.34)),mats.steel,18);
       const d=new THREE.Object3D();let n=0,ln=0,vn=0,hn=0,sn=0,an=0;
       for(let floor=1.7;floor<h-1;floor+=2.35) {
         for(let col=-1;col<=1;col++) {
@@ -1361,7 +1365,7 @@ function endRun() {
   if(!running)return;
   hitReact=.72;hitDirection=(Math.random()<.5?-1:1);shake=.48;
   running=false;paused=false;daily.runs=(daily.runs||0)+1;
-  trackStat('runs',1);const baseXP=Math.floor(distance/10)+coins*3;const earnedXP=Math.floor(baseXP*(selectedSkin===6?1.12:selectedSkin===1?1.05:1));xp+=earnedXP;store.set('or3d_xp',xp);saveDaily();
+  trackStat('runs',1);store.set('or3d_lifetime',JSON.stringify(lifetimeStats));store.set('or3d_coins',totalCoins);const baseXP=Math.floor(distance/10)+coins*3;const earnedXP=Math.floor(baseXP*(selectedSkin===6?1.12:selectedSkin===1?1.05:1));xp+=earnedXP;store.set('or3d_xp',xp);saveDaily();
   $('pause-overlay').classList.add('hidden');$('touch-controls').style.display='none';$('pause-button').style.display='none';
   const score=Math.floor(distance);
   if(score>best){best=score;store.set('or3d_best',best)}
@@ -1438,14 +1442,29 @@ addEventListener('keydown',e=>{
 });
 $('best').textContent=best+' м';$('menu-best').textContent=best+' м';refreshWallet();
 
-function animate() {
+let lastFrameTime=0,qualitySampleTime=0,qualityFrames=0,adaptiveScale=1;
+const basePixelRatio=()=>Math.min(devicePixelRatio||1,lowPowerDevice()?.95:mobile()?1.4:1.75);
+const pixelRatio=()=>basePixelRatio()*adaptiveScale;
+function animate(now=0) {
   requestAnimationFrame(animate);
-  if(document.hidden){clock.getDelta();return}
-  const dt=Math.min(clock.getDelta(),.033),t=clock.elapsedTime;
+  if(document.hidden){clock.getDelta();lastFrameTime=0;return}
+  const frameInterval=running?1000/60:1000/30;
+  if(now-lastFrameTime<frameInterval)return;
+  lastFrameTime=now;
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  qualitySampleTime+=dt;qualityFrames++;
+  if(qualitySampleTime>=2.5){
+    const fps=qualityFrames/qualitySampleTime;
+    const previous=adaptiveScale;
+    if(fps<48)adaptiveScale=Math.max(.78,adaptiveScale-.08);
+    else if(fps>58)adaptiveScale=Math.min(1,adaptiveScale+.04);
+    if(adaptiveScale!==previous){renderer.setPixelRatio(pixelRatio());renderer.setSize(innerWidth,innerHeight,false)}
+    qualitySampleTime=0;qualityFrames=0;
+  }
   if(running) {
     elapsed+=dt;speed=Math.min(17+elapsed*.34,31)*(slowTime>0?.72:1);
     const distanceDelta=speed*dt*.72*(scoreTime>0?1.5:1)*(selectedSkin===4?1.08:1);distance+=distanceDelta;daily.distance+=distanceDelta;trackStat('distance',distanceDelta);
-    dailySaveTick+=dt;if(dailySaveTick>.5){saveDaily();store.set('or3d_lifetime',JSON.stringify(lifetimeStats));dailySaveTick=0}
+    dailySaveTick+=dt;if(dailySaveTick>.75){saveDaily();store.set('or3d_lifetime',JSON.stringify(lifetimeStats));store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp);refreshWallet();dailySaveTick=0}
     const shownDistance=Math.floor(distance);
     if(shownDistance!==lastShownDistance){$('distance').textContent=shownDistance+' м';lastShownDistance=shownDistance}
     if((elapsed*10|0)!==lastProgressTick){$('progress').style.width=(distance%500)/5+'%';lastProgressTick=(elapsed*10|0)}
@@ -1549,10 +1568,10 @@ function animate() {
       }
       if(p.mesh.position.z>17){removeMesh(p.mesh);pickups.splice(i,1);continue}
       if(Math.abs(p.mesh.position.x-player.root.position.x)<.85&&Math.abs(p.mesh.position.z-2.5)<1.15) {
-        if(p.type==='coin'){const gain=(doubleTime>0?2:1)+upgradeLevels.coin+(selectedSkin===8?1:0)+((selectedSkin===2)?1:0);coins+=gain;totalCoins+=gain;daily.coins+=gain;trackStat('coins',gain);xp+=2*gain;$('coins').textContent=coins;store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp);saveDaily();refreshWallet();if(vibrationEnabled&&navigator.vibrate)navigator.vibrate(8);burst(p.mesh.position.x,1.4,p.mesh.position.z,0xffd34f,7)}
-        else if(p.type==='magnet'){magnetTime=12+upgradeLevels.magnet*3+(selectedSkin===5?3:0);daily.powers++;trackStat('powers',1);saveDaily();$('power-status').textContent='МАГНИТ 12с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0x45e8ff,16)}
-        else if(p.type==='double'){doubleTime=10+upgradeLevels.double*2+(selectedSkin===7?3:0);daily.powers++;trackStat('powers',1);saveDaily();$('power-status').textContent='МОНЕТЫ ×2 · 10с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0xffd34f,18)}
-        else if(p.type==='shield'){shield=Math.min(2+upgradeLevels.shield,shield+1);daily.powers++;trackStat('powers',1);saveDaily();$('power-status').textContent='ЩИТ: '+shield;burst(p.mesh.position.x,1.5,p.mesh.position.z,0x66ffb5,16)}
+        if(p.type==='coin'){const gain=(doubleTime>0?2:1)+upgradeLevels.coin+(selectedSkin===8?1:0)+((selectedSkin===2)?1:0);coins+=gain;totalCoins+=gain;daily.coins+=gain;trackStat('coins',gain);xp+=2*gain;$('coins').textContent=coins;if(vibrationEnabled&&navigator.vibrate)navigator.vibrate(8);burst(p.mesh.position.x,1.4,p.mesh.position.z,0xffd34f,7)}
+        else if(p.type==='magnet'){magnetTime=12+upgradeLevels.magnet*3+(selectedSkin===5?3:0);daily.powers++;trackStat('powers',1);$('power-status').textContent='МАГНИТ 12с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0x45e8ff,16)}
+        else if(p.type==='double'){doubleTime=10+upgradeLevels.double*2+(selectedSkin===7?3:0);daily.powers++;trackStat('powers',1);$('power-status').textContent='МОНЕТЫ ×2 · 10с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0xffd34f,18)}
+        else if(p.type==='shield'){shield=Math.min(2+upgradeLevels.shield,shield+1);daily.powers++;trackStat('powers',1);$('power-status').textContent='ЩИТ: '+shield;burst(p.mesh.position.x,1.5,p.mesh.position.z,0x66ffb5,16)}
         else if(p.type==='turbo'){scoreTime=12;$('power-status').textContent='ТУРБО-ОЧКИ · 12с';daily.powers++;trackStat('powers',1);burst(p.mesh.position.x,1.5,p.mesh.position.z,0xffd34f,20)}
         else if(p.type==='hover'){hoverTime=7;$('power-status').textContent='ЭНЕРГОЩИТ · 7с';daily.powers++;trackStat('powers',1);burst(p.mesh.position.x,1.5,p.mesh.position.z,0x66ffb5,20)}
         else{slowTime=7;$('power-status').textContent='ЗАМЕДЛЕНИЕ · 7с';daily.powers++;trackStat('powers',1);burst(p.mesh.position.x,1.5,p.mesh.position.z,0x56baff,20)}
@@ -1597,4 +1616,4 @@ addEventListener('resize',()=>{
   renderer.setPixelRatio(pixelRatio());renderer.setSize(innerWidth,innerHeight);
   if(!mobile())sun.shadow.needsUpdate=true;
 });
-addEventListener('visibilitychange',()=>{if(!document.hidden)clock.getDelta()});
+addEventListener('visibilitychange',()=>{if(document.hidden){saveDaily();store.set('or3d_lifetime',JSON.stringify(lifetimeStats));store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp)}else{clock.getDelta();lastFrameTime=0}});
