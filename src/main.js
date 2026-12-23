@@ -11,7 +11,7 @@ function sixtyFive(){ return 64; }
 camera.position.set(0,5.6,11.8);
 camera.lookAt(0,1.25,-9);
 const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.3));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -24,7 +24,7 @@ scene.add(new THREE.HemisphereLight(0xdcecff,0x29313a,1.65));
 const sun = new THREE.DirectionalLight(0xffd5a0,3.0);
 sun.position.set(-12,22,10);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024,1024);
+sun.shadow.mapSize.set(1536,1536);
 sun.shadow.camera.left=-22; sun.shadow.camera.right=22; sun.shadow.camera.top=25; sun.shadow.camera.bottom=-25;
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0x7aa9dc,.8); fill.position.set(10,8,-15); scene.add(fill);
@@ -128,12 +128,13 @@ runner.position.set(0,0,2.15);
 const runnerShadow=new THREE.Mesh(new THREE.CircleGeometry(.7,24),new THREE.MeshBasicMaterial({color:0x001018,transparent:true,opacity:.25}));runnerShadow.rotation.x=-Math.PI/2;runnerShadow.position.set(0,.015,2.15);scene.add(runnerShadow);
 
 const lanes=[-3,0,3],obstacles=[],coins=[],particles=[];
-let running=false,dist=0,speed=14,elapsed=0,spawnTimer=.9,jumpV=0,playerY=0,targetLane=1,coinCount=0,swipe=null,shake=0;
+let running=false,dist=0,speed=14,elapsed=0,spawnTimer=.9,jumpV=0,playerY=0,targetLane=1,coinCount=0,swipe=null,shake=0,slideTimer=0;
 const clock=new THREE.Clock();
 function spawnObstacle(z){
  const lane=Math.floor(Math.random()*3),r=Math.random();let mesh,type;
  if(r<.34){mesh=new THREE.Mesh(new THREE.BoxGeometry(1.25,.9,.95),mats.red);mesh.position.y=.46;type='block';}
  else if(r<.68){mesh=new THREE.Group();const panel=new THREE.Mesh(new THREE.BoxGeometry(1.35,1.65,.35),mats.orange);panel.position.y=.85;mesh.add(panel);const postMat=mat(0x303a44);for(const x of [-.72,.72]){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.9,.45),postMat);post.position.set(x,.95,0);mesh.add(post)}type='barrier';}
+ else if(r<.82){mesh=new THREE.Group();const beam=new THREE.Mesh(new THREE.BoxGeometry(1.75,.28,.42),mats.orange);beam.position.y=1.13;mesh.add(beam);for(const x of [-.78,.78]){const post=new THREE.Mesh(new THREE.BoxGeometry(.13,1.15,.42),mats.metal);post.position.set(x,.56,0);mesh.add(post)}const warning=new THREE.Mesh(new THREE.BoxGeometry(1.35,.055,.44),mats.red);warning.position.set(0,1.13,-.01);mesh.add(warning);type='slide';}
  else {mesh=new THREE.Group();const drum=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.95,12),mats.purple);drum.rotation.z=Math.PI/2;drum.position.y=.48;mesh.add(drum);const stripe=new THREE.Mesh(new THREE.TorusGeometry(.42,.055,7,18),mats.orange);stripe.position.y=.48;stripe.rotation.y=Math.PI/2;mesh.add(stripe);type='barrel';}
  mesh.position.x=lanes[lane];mesh.position.z=z;mesh.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(mesh);obstacles.push({mesh,lane,type});
 }
@@ -149,13 +150,14 @@ function burst(x,y,z,color=0x55eaff,count=10){
 function clearRunObjects(){for(const o of obstacles)scene.remove(o.mesh);for(const c of coins)scene.remove(c.mesh);for(const p of particles)scene.remove(p.mesh);obstacles.length=0;coins.length=0;particles.length=0;}
 function reset(){
  clearRunObjects();dist=0;speed=14;elapsed=0;spawnTimer=.85;jumpV=0;playerY=0;targetLane=1;coinCount=0;shake=0;
- runner.position.set(0,0,2.15);runner.rotation.set(0,0,0);runnerShadow.position.x=0;
+ runner.position.set(0,0,2.15);runner.rotation.set(0,0,0);runner.scale.set(1,1,1);runnerShadow.position.x=0;slideTimer=0;
  $('distance').textContent='0 м';$('coins').textContent='0';$('progress').style.width='0%';
  for(let i=0;i<5;i++){spawnObstacle(-25-i*19);if(i%2===0)spawnCoin(-34-i*24)}
  running=true;$('overlay').classList.add('hidden');$('touch-hint').style.opacity='.8';
 }
 function jump(){if(running&&playerY<=.025){jumpV=10.6;burst(runner.position.x,.12,2.1,0x4deaff,5)}}
 function changeLane(dir){if(running)targetLane=THREE.MathUtils.clamp(targetLane+dir,0,2);}
+function slide(){if(running&&playerY<.12)slideTimer=.9;}
 function finish(){
  if(!running)return;running=false;shake=.35;
  const score=Math.floor(dist),best=Math.max(score,Number(localStorage.getItem('or3d_best')||0));
@@ -167,13 +169,13 @@ function finish(){
 function pointerDown(e){swipe={x:e.clientX,y:e.clientY,time:performance.now()}}
 function pointerUp(e){
  if(!swipe)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
- if(Math.abs(dx)>25&&Math.abs(dx)>Math.abs(dy))changeLane(dx>0?1:-1);else jump();swipe=null;
+ if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>25)changeLane(dx>0?1:-1);else if(dy < -22)jump();else if(dy > 22)slide();else jump();swipe=null;
 }
 canvas.addEventListener('pointerdown',pointerDown);
 canvas.addEventListener('pointerup',pointerUp);
 canvas.addEventListener('pointercancel',()=>swipe=null);
 $('play').addEventListener('pointerdown',e=>{e.preventDefault();reset()});
-addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp')jump();if(e.code==='ArrowLeft'||e.code==='KeyA')changeLane(-1);if(e.code==='ArrowRight'||e.code==='KeyD')changeLane(1);if(!running&&e.code==='Enter')reset()});
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp')jump();if(e.code==='ArrowLeft'||e.code==='KeyA')changeLane(-1);if(e.code==='ArrowRight'||e.code==='KeyD')changeLane(1);if(e.code==='ArrowDown'||e.code==='KeyS')slide();if(!running&&e.code==='Enter')reset()});
 $('best').textContent=(localStorage.getItem('or3d_best')||0)+' м';$('menu-best').textContent=$('best').textContent;
 
 function animate(){
@@ -182,8 +184,8 @@ function animate(){
  if(running){
   elapsed+=dt;speed=Math.min(14+elapsed*.25,30);dist+=speed*dt*.8;
   $('distance').textContent=Math.floor(dist)+' м';$('progress').style.width=(dist%500)/5+'%';
-  jumpV-=27*dt;playerY+=jumpV*dt;if(playerY<0){playerY=0;jumpV=0}
-  runner.position.y=playerY;runner.position.x=THREE.MathUtils.damp(runner.position.x,lanes[targetLane],13,dt);
+  jumpV-=27*dt;playerY+=jumpV*dt;if(playerY<0){playerY=0;jumpV=0}slideTimer=Math.max(0,slideTimer-dt);
+  runner.position.y=playerY;runner.scale.y=THREE.MathUtils.damp(runner.scale.y,slideTimer>0?.52:1,18,dt);runner.position.x=THREE.MathUtils.damp(runner.position.x,lanes[targetLane],13,dt);
   runner.rotation.z=THREE.MathUtils.damp(runner.rotation.z,(lanes[targetLane]-runner.position.x)*-.075,10,dt);
   runner.rotation.x=Math.sin(elapsed*13)*.025;
   runnerShadow.position.x=runner.position.x;runnerShadow.scale.setScalar(1-playerY*.16);runnerShadow.material.opacity=.25-playerY*.07;
@@ -193,7 +195,7 @@ function animate(){
    const o=obstacles[i];o.mesh.position.z+=speed*dt;if(o.type==='barrel')o.mesh.rotation.z+=dt*2;
    if(o.mesh.position.z>8){scene.remove(o.mesh);obstacles.splice(i,1);continue}
    const same=Math.abs(o.mesh.position.x-runner.position.x)<.88,near=Math.abs(o.mesh.position.z-runner.position.z)<.78;
-   const safe=o.type==='barrier'?playerY>1.82:o.type==='block'?playerY>1.05:playerY>1.42;
+   const safe=o.type==='slide'?slideTimer>0:o.type==='barrier'?playerY>1.82:o.type==='block'?playerY>1.05:playerY>1.42;
    if(same&&near&&!safe){burst(runner.position.x,1,2.1,0xff5264,18);finish();break}
   }
   for(let i=coins.length-1;i>=0;i--){
@@ -205,9 +207,12 @@ function animate(){
   for(const s of scenery){s.position.z+=speed*dt;if(s.position.z>18)s.position.z-=390}
  }
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.mesh.position.addScaledVector(p.v,dt);p.v.y-=9*dt;p.mesh.material.opacity=Math.max(0,p.life);if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}
- if(shake>0){shake=Math.max(0,shake-dt);camera.position.x=(Math.random()-.5)*shake*1.5}
- else camera.position.x=THREE.MathUtils.damp(camera.position.x,0,5,dt);
- camera.position.y=5.6+Math.sin(t*1.3)*.045;camera.lookAt(0,1.25,-9);
+ const followX=runner.position.x*.48;
+ if(shake>0){shake=Math.max(0,shake-dt);camera.position.x=THREE.MathUtils.damp(camera.position.x,followX,7,dt)+(Math.random()-.5)*shake*1.1;}
+ else camera.position.x=THREE.MathUtils.damp(camera.position.x,followX,5.5,dt);
+ camera.position.y=THREE.MathUtils.damp(camera.position.y,4.35+playerY*.10,3.2,dt)+Math.sin(t*1.3)*.025;
+ camera.position.z=THREE.MathUtils.damp(camera.position.z,10.4,3,dt);
+ camera.lookAt(THREE.MathUtils.damp(camera.position.x,runner.position.x*.22,3,dt),1.08+playerY*.12,-7.2);
  renderer.render(scene,camera);
 }
 animate();
