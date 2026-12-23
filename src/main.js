@@ -508,6 +508,30 @@ function addTrack(g, center) {
     box(g,.16,.22,48,mats.rail,center+dx,.23,0,false);
     box(g,.27,.055,48,mats.steel,center+dx,.35,0,false);
   }
+  // Low cable troughs run just outside each rail, with removable service covers.
+  for(const side of [-1,1]) {
+    const troughX=center+side*1.27;
+    box(g,.22,.2,48,mats.oxidized,troughX,.105,0,false);
+    box(g,.27,.055,48,mats.steel,troughX,.235,0,false);
+    const coverGeo=cachedGeometry('track-cable-cover',()=>new THREE.BoxGeometry(.23,.035,.72));
+    const covers=new THREE.InstancedMesh(coverGeo,mats.concrete,22);
+    for(let k=0;k<22;k++) {
+      d.position.set(troughX,.272,-23+k*2.18);
+      d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();covers.setMatrixAt(k,d.matrix);
+    }
+    covers.instanceMatrix.needsUpdate=true;covers.castShadow=false;covers.receiveShadow=false;g.add(covers);
+  }
+  // Compact trackside relay cabinets and amber maintenance markers at segment ends.
+  for(const z of [-20.5,20.5]) {
+    for(const side of [-1,1]) {
+      const cabinetX=center+side*1.18;
+      box(g,.48,.62,.48,mats.blue,cabinetX,.43,z,false);
+      box(g,.52,.075,.52,mats.steel,cabinetX,.78,z,false);
+      box(g,.055,.34,.035,mats.yellow,cabinetX+side*.25,.45,z+.255,false);
+      const marker=new THREE.Mesh(new THREE.SphereGeometry(.075,7,5),mats.lamp);
+      marker.position.set(cabinetX,.86,z);g.add(marker);
+    }
+  }
 }
 function addStreetFurniture(g, side, z) {
   const x = side * 5.35;
