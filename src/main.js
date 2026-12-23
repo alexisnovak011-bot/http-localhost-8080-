@@ -17,27 +17,32 @@ function createAtmosphericSky() {
   const canvas = document.createElement('canvas');
   canvas.width = mobile() ? 1024 : 2048; canvas.height = mobile() ? 512 : 1024;
   const ctx = canvas.getContext('2d');
-  const sky = ctx.createLinearGradient(0, 0, 0, 1024);
+  // Keep the full horizon gradient on both desktop (2048x1024) and mobile
+  // (1024x512). Fixed desktop coordinates previously cropped the lower sky
+  // on phones and removed the warm horizon transition.
+  const scale = canvas.width / 2048;
+  const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
   sky.addColorStop(0, '#244c70');
   sky.addColorStop(.28, '#5685a4');
   sky.addColorStop(.62, '#a9c5d0');
   sky.addColorStop(1, '#e1d9c8');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, 2048, 1024);
-  const glow = ctx.createRadialGradient(1510, 355, 12, 1510, 355, 470);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const sunX = 1510 * scale, sunY = 355 * scale, sunRadius = 470 * scale;
+  const glow = ctx.createRadialGradient(sunX, sunY, 12 * scale, sunX, sunY, sunRadius);
   glow.addColorStop(0, 'rgba(255,239,205,.95)');
   glow.addColorStop(.12, 'rgba(255,222,174,.48)');
   glow.addColorStop(.42, 'rgba(255,220,185,.13)');
   glow.addColorStop(1, 'rgba(255,220,185,0)');
-  ctx.fillStyle = glow; ctx.fillRect(900, 0, 1100, 900);
+  ctx.fillStyle = glow; ctx.fillRect(900 * scale, 0, 1100 * scale, 900 * scale);
   let seed = 87231;
   const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   // Broad, translucent cloud layers keep the sky calm rather than noisy.
   for (let layer = 0; layer < 3; layer++) {
-    const yBase = 230 + layer * 145;
+    const yBase = (230 + layer * 145) * scale;
     for (let i = 0; i < 95; i++) {
-      const x = rand() * 2300 - 120;
-      const y = yBase + (rand() - .5) * (90 + layer * 35);
-      const rx = 55 + rand() * 150, ry = 9 + rand() * 25;
+      const x = (rand() * 2300 - 120) * scale;
+      const y = yBase + (rand() - .5) * (90 + layer * 35) * scale;
+      const rx = (55 + rand() * 150) * scale, ry = (9 + rand() * 25) * scale;
       const cloud = ctx.createRadialGradient(x, y, 2, x, y, rx);
       const alpha = .045 + rand() * .075;
       cloud.addColorStop(0, `rgba(255,255,255,${alpha})`);
@@ -177,7 +182,7 @@ function configureTexture(tex, color=false, rx=1, ry=1) {
 }
 const pbrTextureCache = new Map();
 const assignedPbrTargets = new WeakSet();
-function pbr(id, target, rx=1, ry=1, bump=.55) {
+function pbr(id, target, rx=1, ry=1, bump=.55, preserveTint=false) {
   // A material must own exactly one texture set. Reusing a target for several
   // asynchronous loads caused unrelated surfaces to overwrite one another.
   if (assignedPbrTargets.has(target)) {
@@ -210,8 +215,9 @@ function pbr(id, target, rx=1, ry=1, bump=.55) {
     target.normalMap = normal;
     target.normalScale.set(bump, bump);
     target.roughnessMap = rough;
-    // PBR albedo must not be multiplied by the old placeholder tint.
-    target.color.set(0xffffff);
+    // Most world materials use neutral white albedo, while character
+    // clothing deliberately keeps its selected skin colour as a tint.
+    if (!preserveTint) target.color.set(0xffffff);
     target.needsUpdate = true;
   });
 }
@@ -984,10 +990,11 @@ function addRunner() {
   const root = new THREE.Group();
   const hoodie = material(0x13a9b5,.78), pants = material(0x18283c,.82), skin = material(0xe6b18c,.72);
   const cap = material(0xf34e46,.62), shoe = material(0xf1eee2,.68);
-  pbr('Fabric001', hoodie, 2, 2, .2);
-  pbr('Fabric001', pants, 2, 2, .18);
-  pbr('Fabric001', cap, 2, 2, .16);
-  pbr('Plastic006', shoe, 2, 2, .12);
+  // Preserve the character palette when asynchronous PBR maps finish loading.
+  pbr('Fabric001', hoodie, 2, 2, .2, true);
+  pbr('Fabric001', pants, 2, 2, .18, true);
+  pbr('Fabric001', cap, 2, 2, .16, true);
+  pbr('Plastic006', shoe, 2, 2, .12, true);
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,5,9),hoodie);
   torso.position.y=1.25; torso.castShadow=true; root.add(torso);
   const chest = box(root,.38,.16,.08,mats.yellow,0,1.38,-.3);
