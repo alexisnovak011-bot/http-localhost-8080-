@@ -65,17 +65,25 @@ const mats = {
 
 const loader = new THREE.TextureLoader();
 const textureRoot = import.meta.env.BASE_URL + 'textures/';
+// Consistent high-quality filtering for downloaded PBR maps and generated fallback maps.
+const textureAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), lowPowerDevice() ? 4 : mobile() ? 8 : 16);
+function configureTexture(tex, color=false, rx=1, ry=1) {
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(rx, ry);
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = textureAnisotropy;
+  if (color) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 function pbr(id, target, rx=1, ry=1, bump=.55) {
   const root = textureRoot + id + '_1K-JPG_';
   const load = (name, srgb=false) => new Promise(resolve => loader.load(
     root + name + '.jpg',
-    tex => {
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(rx, ry);
-      tex.anisotropy = Math.min(6, renderer.capabilities.getMaxAnisotropy());
-      if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
-      resolve(tex);
-    }, undefined, () => resolve(null)
+    tex => resolve(configureTexture(tex, srgb, rx, ry)),
+    undefined, () => resolve(null)
   ));
   Promise.all([load('Color', true), load('NormalGL'), load('Roughness')]).then(([color, normal, rough]) => {
     if (color) target.map = color;
@@ -94,7 +102,7 @@ function fallbackSurface(base, seed, mode='surface') {
   else if(mode==='metal') for(let y=0;y<256;y+=7){g.fillStyle=y%14?'rgba(255,255,255,.04)':'rgba(0,0,0,.1)';g.fillRect(0,y,256,2)}
   else if(mode==='wood') for(let i=0;i<42;i++){g.strokeStyle=i%3?'rgba(35,20,10,.15)':'rgba(255,220,160,.13)';g.lineWidth=1+rnd()*3;g.beginPath();const y=rnd()*256;g.moveTo(0,y);g.bezierCurveTo(70,y-8,170,y+8,256,y+(rnd()-.5)*12);g.stroke()}
   else for(let i=0;i<1800;i++){const a=rnd()*.16;g.fillStyle=rnd()>.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';const z=1+rnd()*3;g.fillRect(rnd()*256,rnd()*256,z,z)}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(6,renderer.capabilities.getMaxAnisotropy());return t;
+  const t=new THREE.CanvasTexture(c);return configureTexture(t,true);
 }
 function applyFallback(target,color,seed,mode,rx,ry) {
   const map=fallbackSurface(color,seed,mode);map.repeat.set(rx,ry);target.map=map;
@@ -156,7 +164,7 @@ function makeGraffitiTexture(seed) {
     g.fillText(['RUSH','RUN','CITY','FAST','GO!'][i%5],0,0); g.restore();
   }
   for(let i=0;i<90;i++){g.fillStyle=p[i%3];g.globalAlpha=.5;g.fillRect(Math.random()*512,Math.random()*256,2+Math.random()*8,2+Math.random()*22)}
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+  const tex = new THREE.CanvasTexture(c); return configureTexture(tex,true);
 }
 const graffitiMats = [0,1,2].map(i => new THREE.MeshStandardMaterial({
   map: makeGraffitiTexture(i), roughness: .8, side: THREE.DoubleSide
