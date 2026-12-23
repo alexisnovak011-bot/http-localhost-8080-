@@ -211,6 +211,12 @@ function pbr(id, target, rx=1, ry=1, bump=.55, preserveTint=false) {
       for (const tex of [color, normal, rough]) tex?.dispose();
       return;
     }
+    // Release the procedural fallback maps after the real PBR set arrives.
+    // These maps are unique to this material; the shared downloaded source
+    // textures remain cached and are never disposed here.
+    for (const previous of [target.map, target.normalMap, target.roughnessMap]) {
+      if (previous && previous !== color && previous !== normal && previous !== rough) previous.dispose();
+    }
     target.map = color;
     target.normalMap = normal;
     target.normalScale.set(bump, bump);
@@ -1195,6 +1201,14 @@ function spawnPower(z) {
   pickups.push({mesh:group,type});
 }
 function burst(x,y,z,color,count=10) {
+  // Bound transient effects so repeated collisions and coin trails cannot
+  // create an unbounded number of meshes on long mobile sessions.
+  const maxParticles = lowPowerDevice() ? 90 : mobile() ? 150 : 260;
+  while (particles.length + count > maxParticles && particles.length) {
+    const oldest = particles.shift();
+    removeMesh(oldest.mesh);
+  }
+  count = Math.min(count, maxParticles);
   let particleMaterial=particleMaterials.get(color);
   if(!particleMaterial){particleMaterial=new THREE.MeshBasicMaterial({color,transparent:true});particleMaterials.set(color,particleMaterial);sharedMaterials.add(particleMaterial)}
   for(let i=0;i<count;i++) {
