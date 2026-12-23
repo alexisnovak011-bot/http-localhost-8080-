@@ -24,12 +24,22 @@ jobs:
         uses: actions/cache@v4
         with:
           path: public/textures
-          key: ambientcg-pbr-1k-v5-${{ runner.os }}
+          key: ambientcg-pbr-1k-v6-${{ runner.os }}
           restore-keys: |
             ambientcg-pbr-1k-v4-${{ runner.os }}
             ambientcg-pbr-1k-v3-${{ runner.os }}
             ambientcg-pbr-1k-v2-${{ runner.os }}
             ambientcg-pbr-1k-v1-${{ runner.os }}
+      - name: Install 50 verified PBR texture sets from GitHub Release
+        run: |
+          set -euo pipefail
+          mkdir -p public/textures
+          curl -fL --retry 3 --retry-delay 2 "https://github.com/alexisnovak011-bot/http-localhost-8080-/releases/download/pbr-textures-v1/PBR_Textures_50sets.zip" -o /tmp/PBR_Textures_50sets.zip
+          echo "01b020fa094b702cf7044ae7dbc348e5284e416dfb72ca38e0970564e25b6ed8  /tmp/PBR_Textures_50sets.zip" | sha256sum -c -
+          unzip -oq /tmp/PBR_Textures_50sets.zip -d public/textures
+          count="$(find public/textures -maxdepth 1 -type f -name '*.jpg' | wc -l)"
+          test "$count" -ge 150
+          echo "Verified and installed $count PBR texture files."
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Check JavaScript syntax
