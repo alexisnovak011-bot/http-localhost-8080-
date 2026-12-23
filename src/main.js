@@ -71,11 +71,35 @@ function pbr(id, target, rx=1, ry=1, bump=.55) {
   ));
   Promise.all([load('Color', true), load('NormalGL'), load('Roughness')]).then(([color, normal, rough]) => {
     if (color) target.map = color;
+    if (!color || !normal || !rough) console.warn('[Obstacle Rush] Incomplete PBR set:', id, { color: !!color, normal: !!normal, roughness: !!rough });
     if (normal) { target.normalMap = normal; target.normalScale.set(bump, bump); }
     if (rough) target.roughnessMap = rough;
     target.needsUpdate = true;
   });
 }
+// Immediate procedural fallback maps keep surfaces detailed if network assets are unavailable.
+function fallbackSurface(base, seed, mode='surface') {
+  const c=document.createElement('canvas');c.width=256;c.height=256;
+  const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,256,256);
+  let s=(seed*2654435761)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+  if(mode==='brick') for(let y=0;y<256;y+=32) for(let x=0;x<256;x+=64){const ox=(y/32%2)*32;g.fillStyle='rgba(0,0,0,.24)';g.fillRect(x+ox,y,62,29);g.fillStyle='rgba(255,255,255,.1)';g.fillRect(x+ox+2,y+2,58,2)}
+  else if(mode==='metal') for(let y=0;y<256;y+=7){g.fillStyle=y%14?'rgba(255,255,255,.04)':'rgba(0,0,0,.1)';g.fillRect(0,y,256,2)}
+  else if(mode==='wood') for(let i=0;i<42;i++){g.strokeStyle=i%3?'rgba(35,20,10,.15)':'rgba(255,220,160,.13)';g.lineWidth=1+rnd()*3;g.beginPath();const y=rnd()*256;g.moveTo(0,y);g.bezierCurveTo(70,y-8,170,y+8,256,y+(rnd()-.5)*12);g.stroke()}
+  else for(let i=0;i<1800;i++){const a=rnd()*.16;g.fillStyle=rnd()>.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';const z=1+rnd()*3;g.fillRect(rnd()*256,rnd()*256,z,z)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(6,renderer.capabilities.getMaxAnisotropy());return t;
+}
+function applyFallback(target,color,seed,mode,rx,ry) {
+  const map=fallbackSurface(color,seed,mode);map.repeat.set(rx,ry);target.map=map;
+  const bump=fallbackSurface('#808080',seed+23,'surface');bump.colorSpace=THREE.NoColorSpace;bump.repeat.set(rx,ry);
+  target.bumpMap=bump;target.bumpScale=.035;target.needsUpdate=true;
+}
+[
+  [mats.asphalt,'#454b50',1,'surface',7,18],[mats.platform,'#777b7b',2,'surface',4,14],
+  [mats.brick,'#774b3d',3,'brick',3,3],[mats.concrete,'#777b7d',4,'surface',3,5],
+  [mats.steel,'#65737b',5,'metal',2,2],[mats.train,'#1c718e',6,'metal',2,3],
+  [mats.wood,'#79502e',7,'wood',2,5],[mats.tactile,'#d1a947',8,'surface',2,5]
+].forEach(([m,c,s,mode,x,y])=>applyFallback(m,c,s,mode,x,y));
+
 pbr('Asphalt001', mats.asphalt, 7, 18, .35);
 pbr('Concrete049', mats.platform, 4, 14, .42);
 pbr('Bricks113A', mats.brick, 3, 3, .48);
