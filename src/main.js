@@ -1170,6 +1170,36 @@ function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3),moving=false) 
       box(group,.12,.34,.72,mats.oxidized,side*.77,.68,zz+.48);
     }
   }
+  // Brake discs and subtle wheel-face rings add readable mechanical depth.
+  const brakeGeo=new THREE.TorusGeometry(.165,.025,7,18);
+  const brakeMat=mats.oxidized;
+  for(const zz of [-4.7,4.7]) for(const side of [-1,1]) {
+    const disc=new THREE.Mesh(brakeGeo,brakeMat);
+    disc.rotation.y=Math.PI/2;
+    disc.position.set(side*1.165,.43,zz);
+    group.add(disc);
+  }
+  // End couplers and buffers make the carriage ends feel like connected rail stock.
+  for(const end of [-1,1]) {
+    const coupler=new THREE.Mesh(new THREE.CylinderGeometry(.105,.14,.48,12),mats.oxidized);
+    coupler.rotation.x=Math.PI/2;
+    coupler.position.set(0,.66,end*7.18);
+    group.add(coupler);
+    box(group,.72,.16,.12,mats.black,0,.68,end*7.08,false);
+    for(const side of [-1,1]) {
+      const buffer=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.12,14),mats.steel);
+      buffer.rotation.x=Math.PI/2;
+      buffer.position.set(side*.78,.72,end*7.08);
+      group.add(buffer);
+    }
+  }
+  // Amber side markers are small and sit below the printed window/door artwork.
+  const markerMat=material(0xffb45c,.3,.05,{emissive:0xff7a25,emissiveIntensity:1.15});
+  for(const side of [-1,1]) for(const zz of [-6.15,6.15]) {
+    const marker=new THREE.Mesh(new THREE.BoxGeometry(.035,.09,.22),markerMat);
+    marker.position.set(side*1.19,.78,zz);
+    group.add(marker);
+  }
   // Low-profile rooftop HVAC housings with repeated cooling fins.
   for(const zz of [-2.65,2.65]) {
     box(group,1.12,.2,1.55,mats.oxidized,0,3.69,zz,false);
