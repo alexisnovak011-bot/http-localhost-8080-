@@ -245,6 +245,39 @@ function addStation(g, seed) {
   box(g,1.8,.22,48,mats.concrete,-7.2,.22,0,false);
   box(g,1.8,.22,48,mats.concrete,7.2,.22,0,false);
 }
+// Higher-detail foliage: tapered trunk, visible branch structure and varied leaf clusters.
+function addLushTree(parent,x,z,scale=1,seed=1) {
+  let state=(seed*1664525+1013904223)>>>0;
+  const rnd=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+  const tree=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.10*scale,.24*scale,3.15*scale,10),mats.wood);
+  trunk.position.y=1.575*scale;trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
+  const branchGeo=new THREE.CylinderGeometry(.035*scale,.085*scale,1.15*scale,7);
+  for(let b=0;b<7;b++) {
+    const a=b/7*Math.PI*2+rnd()*.35;
+    const branch=new THREE.Mesh(branchGeo,mats.wood);
+    branch.position.set(Math.cos(a)*.42*scale,(1.75+rnd()*.95)*scale,Math.sin(a)*.42*scale);
+    branch.rotation.z=-Math.cos(a)*.62;branch.rotation.x=Math.sin(a)*.62;
+    branch.castShadow=true;tree.add(branch);
+  }
+  const leafGeo=new THREE.SphereGeometry(1,11,8);
+  for(const [mat,count] of [[mats.foliage,34],[mats.foliageLight,25]]) {
+    const leaves=new THREE.InstancedMesh(leafGeo,mat,count);
+    const dummy=new THREE.Object3D();
+    for(let i=0;i<count;i++) {
+      const a=rnd()*Math.PI*2;
+      const h=(rnd()*2.2+.65)*scale;
+      const radial=(.25+rnd()*.92)*scale;
+      dummy.position.set(Math.cos(a)*radial,(2.25*scale+h),Math.sin(a)*radial);
+      const size=(.22+rnd()*.24)*scale;
+      dummy.scale.set(size*(.8+rnd()*.6),size*(.8+rnd()*.55),size*(.8+rnd()*.6));
+      dummy.rotation.set(rnd()*.7,rnd()*Math.PI*2,rnd()*.7);dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);
+    }
+    leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;leaves.receiveShadow=true;tree.add(leaves);
+  }
+  tree.position.set(x,0,z);parent.add(tree);return tree;
+}
+
 function addCity(g, seed) {
   const facade=[mats.facadeA,mats.facadeB,mats.facadeC,mats.brickDark];
   const windowGeo=new THREE.BoxGeometry(.78,1.08,.055);
@@ -282,13 +315,7 @@ function addCity(g, seed) {
     // Street-level trees, planters and warm street lamps.
     for(let z=-17;z<=17;z+=17) {
       const x=side*6.9;
-      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,2.25,8),mats.wood);
-      trunk.position.set(x,1.12,z);trunk.castShadow=true;g.add(trunk);
-      for(let k=0;k<5;k++) {
-        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.68+(k%2)*.16,1),k%2?mats.foliageLight:mats.foliage);
-        crown.position.set(x+(Math.sin(k*2.4)*.5),2.15+(k%3)*.38,z+Math.cos(k*2.4)*.45);
-        crown.castShadow=true;g.add(crown);
-      }
+      addLushTree(g,x,z,.92,seed+Math.round(z*7)+side*19);
       box(g,1.45,.38,1.45,mats.trim,x,.2,z,false);
       box(g,.12,4.8,.12,mats.trim,side*5.7,2.4,z+3,false);
       box(g,.8,.09,.28,mats.lamp,side*5.7,4.72,z+3,false);
@@ -380,11 +407,7 @@ function buildSegment(g, seed) {
     addStation(g,seed+1);
     for(const side of [-1,1]) {
       for(let z=-18;z<=18;z+=12) {
-        const tree = new THREE.Group();
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,2.1,7),mats.wood);
-        trunk.position.y=1.05; tree.add(trunk);
-        for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05-i*.13,1),i%2?mats.green:mats.green);crown.position.y=2.3+i*.55;tree.add(crown)}
-        tree.position.set(side*(8.4+Math.random()*2),0,z);g.add(tree);
+        addLushTree(g,side*(8.4+Math.random()*2),z,1.18,seed+z*11+side*23);
       }
     }
   } else if(kind===4) addIndustrial(g,seed);
