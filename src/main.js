@@ -530,7 +530,7 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
   const rnd=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
   const tree=new THREE.Group();
   // Cache geometry and materials across every tree: avoids hundreds of
-  // duplicate GPU resources and cuts each tree down to three draw calls.
+  // duplicate GPU resources and cuts each tree down to a small fixed draw-call count.
   if(!addLushTree.leafGeo) {
     const geo=new THREE.BufferGeometry(), positions=[],indices=[];
     const rows=4,cols=2;
@@ -675,20 +675,46 @@ function addCity(g, seed) {
         box(g,w+.12,.13,.22,mats.concrete,x,floor,z+5.98,false);
       }
       box(g,w+.5,.22,12.25,mats.trim,x,h+.19,z,false);
-      // Vertical facade fins, balconies and fire escapes break the box silhouette.
+      // Each block gets a distinct architectural rhythm: pilasters, balconies,
+      // roof parapets or compact rooftop plant, rather than one repeated template.
+      const style=((seed+b*3)%4+4)%4;
       for(const col of [-1,1]) {
-        box(g,.12,h-.8,.16,mats.trim,x+col*(w*.42),h/2,z+6.12,false);
-        for(let floor=2.8;floor<h-1;floor+=4.7) {
-          box(g,1.35,.09,.65,mats.steel,x+col*1.55,floor,z+6.35,false);
-          box(g,1.35,.48,.06,mats.trim,x+col*1.55,floor+.25,z+6.65,false);
+        const finX=x+col*(w*.42);
+        box(g,style===1?.2:.12,h-.8,.16,style===2?mats.facadeStone:mats.trim,finX,h/2,z+6.12,false);
+        if(style===0 || style===2) {
+          const step=style===0?4.7:7.05;
+          for(let floor=3.0;floor<h-1;floor+=step) {
+            const balconyX=x+col*(style===0?1.55:1.75);
+            box(g,style===0?1.35:1.55,.10,style===0?.65:.82,mats.steel,balconyX,floor,z+6.35,false);
+            box(g,style===0?1.35:1.55,.48,.065,mats.trim,balconyX,floor+.25,z+6.72,false);
+            if(style===2) {
+              box(g,.07,.62,.08,mats.steel,balconyX-.68,floor+.3,z+6.72,false);
+              box(g,.07,.62,.08,mats.steel,balconyX+.68,floor+.3,z+6.72,false);
+            }
+          }
         }
+      }
+      if(style===1 || style===3) {
+        // Recessed-looking vertical bays and alternating parapet heights.
+        for(let bay=-1;bay<=1;bay+=2) {
+          box(g,.16,h*.72,.12,mats.facadeStone,x+bay*w*.24,h*.56,z+6.16,false);
+        }
+        box(g,w*.34,.34,.7,mats.concrete,x-w*.28,h+.43,z-3.7,false);
+        box(g,w*.24,.52,.62,mats.steel,x+w*.25,h+.52,z+2.8,false);
+      }
+      if(style===2) {
+        // A small rooftop water tank and vent distinguish the industrial-era block.
+        const tank=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.9,12),mats.oxidized);
+        tank.position.set(x-w*.27,h+.72,z-2.8);g.add(tank);
+        box(g,.42,.18,.42,mats.steel,x+w*.28,h+.48,z-2.6,false);
       }
     }
     // Street-level trees, planters and warm street lamps.
     for(let z=-17;z<=17;z+=17) {
       // Keep city trees in a dedicated foreground planting strip, away from building footprints.
       const x=side*4.95;
-      addLushTree(g,x,z,.86,seed+Math.round(z*7)+side*19);
+      const treeSeed=(seed*65537+Math.round(z*701)+side*3571)>>>0;
+      addLushTree(g,x,z,.86,treeSeed);
       box(g,1.38,.34,1.38,mats.trim,x,.18,z,false);
       box(g,.12,4.8,.12,mats.trim,side*5.7,2.4,z+3,false);
       box(g,.8,.09,.28,mats.lamp,side*5.7,4.72,z+3,false);
@@ -969,7 +995,9 @@ function buildSegment(g, seed) {
       // Textured park verges break up the concrete and give the tree line a natural base.
       plane(g,4.6,48,mats.grass,side*7.75,-.175,0,true);
       for(let z=-18;z<=18;z+=12) {
-        addLushTree(g,side*(9.6+Math.random()*1.1),z,.92,seed+z*11+side*23);
+        const treeSeed=(seed*92821+z*101+side*7919)>>>0;
+        const treeOffset=((treeSeed%1000)/1000-.5)*1.15;
+        addLushTree(g,side*(9.6+treeOffset),z,.92,treeSeed);
       }
       // Low irregular rock clusters add detail without extra shadow passes.
       const rockGeo=new THREE.DodecahedronGeometry(.42,1);
