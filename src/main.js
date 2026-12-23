@@ -68,8 +68,11 @@ const mats = {
   lamp: material(0xffe7a9,.22,.05,{emissive:0xffc76a,emissiveIntensity:2.2}),
   gold: material(0xffd34e, .22, .72, { emissive: 0x9b5b08, emissiveIntensity: .45 }),
   neon: material(0x45e8ff, .2, .15, { emissive: 0x087d9a, emissiveIntensity: 1.1 }),
-  ballast: material(0x77736a,.98), facadeA: material(0x9b8774,.88),
-  facadeB: material(0x647987,.86), facadeC: material(0xb3a38c,.9),
+  ballast: material(0x77736a,.98), gravel: material(0x77736a,.98),
+  paving: material(0xaaa79d,.88), facadeStone: material(0x9b9890,.9),
+  rust: material(0x72503b,.78,.62), oxidized: material(0x46545a,.72,.68),
+  paintedMetal: material(0x416b5a,.48,.52),
+  facadeA: material(0x9b8774,.88), facadeB: material(0x647987,.86), facadeC: material(0xb3a38c,.9),
   trim: material(0x343d43,.62,.22), foliage: material(0x426b4c,.92),
   foliageLight: material(0x91b85a,.88), foliageDeep: material(0x285b36,.94), bark: material(0x49301f,.98), brickDark: material(0x594a43,.92),
   windowWarm: material(0x9ac9d4,.2,.18,{emissive:0xffc56a,emissiveIntensity:.42})
@@ -188,6 +191,12 @@ applyFallback(mats.bark,'#60432f',36,'bark',1,1);
 applyFallback(mats.rail,'#9aa7ad',37,'metal',1,18);
 applyFallback(mats.trim,'#343d43',38,'metal',2,3);
 applyFallback(mats.rubber,'#151d24',39,'surface',2,2);
+applyFallback(mats.gravel,'#625f59',40,'surface',10,18);
+applyFallback(mats.paving,'#aaa79d',41,'concrete',4,16);
+applyFallback(mats.facadeStone,'#96938b',42,'concrete',3,4);
+applyFallback(mats.rust,'#72503b',43,'metal',2,3);
+applyFallback(mats.oxidized,'#46545a',44,'metal',2,3);
+applyFallback(mats.paintedMetal,'#416b5a',45,'metal',2,3);
 
 pbr('Asphalt001', mats.asphalt, 7, 18, .35);
 pbr('Concrete049', mats.platform, 4, 14, .42);
@@ -197,6 +206,14 @@ pbr('MetalPlates001', mats.steel, 2, 2, .5);
 pbr('Metal064', mats.train, 2, 3, .38);
 pbr('Wood099', mats.wood, 2, 5, .45);
 pbr('TactilePaving004', mats.tactile, 2, 5, .35);
+// Expanded CC0 material library: stone paving, photogrammetric gravel,
+// weathered steel, oxidized metal and painted industrial panels.
+pbr('Ground107', mats.gravel, 10, 18, .72);
+pbr('Tiles142', mats.paving, 4, 16, .58);
+pbr('Concrete047A', mats.facadeStone, 3, 4, .52);
+pbr('Metal024', mats.rust, 2, 3, .64);
+pbr('Metal063', mats.oxidized, 2, 3, .58);
+pbr('PaintedMetal006', mats.paintedMetal, 2, 3, .46);
 
 const lanes = [-2.7, 0, 2.7];
 const worldSpeedStart = 17;
@@ -240,7 +257,7 @@ const graffitiMats = [0,1,2].map(i => new THREE.MeshStandardMaterial({
 
 function addTrack(g, center) {
   // Deep granular track bed instead of a flat concrete strip.
-  box(g,2.95,.24,48,mats.ballast,center,-.12,0,false);
+  box(g,2.95,.24,48,mats.gravel,center,-.12,0,false);
   const stoneGeo=new THREE.DodecahedronGeometry(.075,0);
   const stones=new THREE.InstancedMesh(stoneGeo,mats.concrete,360);
   const d=new THREE.Object3D();let n=0;let seed=Math.round((center+4)*997)+31;
@@ -286,7 +303,7 @@ function addTunnel(g, seed) {
 }
 function addStation(g, seed) {
   for(const side of [-1,1]) {
-    box(g,2.1,.38,48,mats.platform,side*5.45,.15,0,false);
+    box(g,2.1,.38,48,mats.paving,side*5.45,.15,0,false);
     box(g,2.1,.12,48,mats.tactile,side*4.45,.4,0,false);
     for(let z=-18;z<=18;z+=12) addStreetFurniture(g,side,z);
     box(g,.18,1.25,8,mats.steel,side*6.25,1.3,0);
@@ -473,18 +490,18 @@ function addIndustrial(g, seed) {
   for(const side of [-1,1]) {
     const x=side*10.2;
     box(g,7.2,8.5,35,mats.concrete,x,4.2,0,false);
-    box(g,7.35,.35,35,mats.steel,x,8.55,0,false);
+    box(g,7.35,.35,35,mats.paintedMetal,x,8.55,0,false);
     for(let z=-14;z<=14;z+=9) {
       box(g,.18,2.1,.18,mats.yellow,x-side*3.2,1.1,z);
       box(g,.18,2.1,.18,mats.yellow,x+side*3.2,1.1,z);
       box(g,6.1,.16,.18,mats.steel,x,2.05,z);
     }
     for(let z=-13;z<=13;z+=13) {
-      const tank= new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,3.8,12),mats.steel);
+      const tank= new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,3.8,16,2),mats.rust);
       tank.position.set(x+side*2.1,10.45,z);g.add(tank);
       box(g,2.25,.18,2.25,mats.yellow,x+side*2.1,12.4,z);
     }
-    box(g,.55,13,.55,mats.red,x-side*4.1,6.5,-17);
+    box(g,.55,13,.55,mats.oxidized,x-side*4.1,6.5,-17);
     box(g,.8,.25,.8,mats.black,x-side*4.1,13.1,-17);
     for(let z=-17;z<=17;z+=8) {
       box(g,1.1,.9,.25,mats.blue,x-side*3.55,4.7,z);
