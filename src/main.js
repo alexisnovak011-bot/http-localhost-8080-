@@ -679,21 +679,54 @@ function addDistantBackdrop(g, seed) {
     const hill=new THREE.Mesh(hillGeo,addDistantBackdrop.hillMats[(seed+side+2)&1]);
     hill.receiveShadow=false;hill.castShadow=false;g.add(hill);
 
-    // Distant low-rise blocks and occasional towers create a readable city edge.
+    // Distant city blocks now have visible facade grids, lit windows and rooftop equipment.
+    // Instancing keeps the extra architectural detail inexpensive on mobile GPUs.
     const buildingGeo=new THREE.BoxGeometry(1,1,1);
+    const windowGeo=new THREE.BoxGeometry(.34,.48,.055);
+    const litGeo=new THREE.BoxGeometry(.23,.34,.065);
+    const windowMat=addDistantBackdrop.windowMat||(addDistantBackdrop.windowMat=
+      new THREE.MeshStandardMaterial({color:0x29414a,roughness:.32,metalness:.28}));
+    const litMat=addDistantBackdrop.litMat||(addDistantBackdrop.litMat=
+      new THREE.MeshStandardMaterial({color:0xffd69a,emissive:0xffa94d,emissiveIntensity:.72,roughness:.38}));
+    const windows=new THREE.InstancedMesh(windowGeo,windowMat,210);
+    const litWindows=new THREE.InstancedMesh(litGeo,litMat,56);
+    const rooftopGeo=new THREE.BoxGeometry(1,1,1);
+    const rooftops=new THREE.InstancedMesh(rooftopGeo,addDistantBackdrop.buildingMats[2],18);
+    const d=new THREE.Object3D();let wi=0,li=0,ri=0;
     for(let layer=0;layer<3;layer++) {
       const count=layer===0?13:layer===1?9:5;
       const mesh=new THREE.InstancedMesh(buildingGeo,addDistantBackdrop.buildingMats[layer],count);
-      const d=new THREE.Object3D();
       for(let i=0;i<count;i++) {
         const h=layer===2?13+rnd()*19:layer===1?7+rnd()*12:4+rnd()*8;
         const x=side*(layer===0?14+rnd()*12:layer===1?25+rnd()*13:38+rnd()*13);
         const z=-24+rnd()*48;
-        d.position.set(x,h*.5-.25,z);
-        d.scale.set((layer===2?3.5:4.5)+rnd()*4,h,4+rnd()*7);
+        const w=(layer===2?3.5:4.5)+rnd()*4,depth=4+rnd()*7;
+        d.position.set(x,h*.5-.25,z);d.scale.set(w,h,depth);
         d.rotation.y=(rnd()-.5)*.12;d.updateMatrix();mesh.setMatrixAt(i,d.matrix);
+        // Two to four restrained window rows on the camera-facing elevation.
+        const cols=Math.max(2,Math.floor(w/.82)),rows=Math.min(7,Math.max(2,Math.floor(h/2.5)));
+        for(let row=0;row<rows;row++) for(let col=0;col<cols;col++) {
+          if(wi>=210)break;
+          const wx=x+(col-(cols-1)/2)*.78,wy=.7+row*1.72;
+          d.position.set(wx,wy,z+depth*.5+.035);d.scale.set(1,1,1);d.rotation.set(0,0,0);
+          d.updateMatrix();windows.setMatrixAt(wi++,d.matrix);
+          if(rnd()<.22&&li<56) {
+            d.position.set(wx,wy,z+depth*.5+.07);d.scale.set(1,1,1);d.updateMatrix();
+            litWindows.setMatrixAt(li++,d.matrix);
+          }
+        }
+        // Small roof plant rooms and ventilation housings add a broken skyline.
+        if(ri<18&&rnd()<.72) {
+          d.position.set(x+(rnd()-.5)*w*.45,h+.22,z+(rnd()-.5)*depth*.4);
+          d.scale.set(.7+rnd()*1.1,.45+rnd()*.65,.8+rnd()*.9);
+          d.updateMatrix();rooftops.setMatrixAt(ri++,d.matrix);
+        }
       }
       mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;g.add(mesh);
+    }
+    windows.count=wi;litWindows.count=li;rooftops.count=ri;
+    for(const detail of [windows,litWindows,rooftops]) {
+      detail.instanceMatrix.needsUpdate=true;detail.castShadow=false;detail.receiveShadow=false;g.add(detail);
     }
 
     // Distant conifer silhouettes break the skyline and connect the city to parks.
