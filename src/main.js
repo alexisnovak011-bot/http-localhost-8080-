@@ -912,9 +912,33 @@ function clearGroup(g) {
   });
   while(g.children.length) g.remove(g.children[0]);
 }
+function addTracksideLighting(g,seed) {
+  // Repeated modular streetlights frame the route and add a readable sense of scale.
+  if(!addTracksideLighting.poleGeo) {
+    addTracksideLighting.poleGeo=new THREE.CylinderGeometry(.075,.12,5.5,7);
+    addTracksideLighting.armGeo=new THREE.BoxGeometry(1.25,.09,.11);
+    addTracksideLighting.lampGeo=new THREE.SphereGeometry(.19,8,6);
+    sharedGeometries.add(addTracksideLighting.poleGeo);
+    sharedGeometries.add(addTracksideLighting.armGeo);
+    sharedGeometries.add(addTracksideLighting.lampGeo);
+  }
+  const poles=new THREE.InstancedMesh(addTracksideLighting.poleGeo,mats.steel,8);
+  const arms=new THREE.InstancedMesh(addTracksideLighting.armGeo,mats.steel,8);
+  const lamps=new THREE.InstancedMesh(addTracksideLighting.lampGeo,mats.lamp,8);
+  const d=new THREE.Object3D();let n=0;
+  for(const side of [-1,1]) for(const z of [-18,-6,6,18]) {
+    const x=side*9.8;
+    d.position.set(x,2.72,z);d.rotation.set(0,0,side*.025);d.scale.set(1,1,1);d.updateMatrix();poles.setMatrixAt(n,d.matrix);
+    d.position.set(x-side*.68,5.38,z);d.rotation.set(0,0,side*.08);d.scale.set(1,1,1);d.updateMatrix();arms.setMatrixAt(n,d.matrix);
+    d.position.set(x-side*1.32,5.28,z);d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();lamps.setMatrixAt(n,d.matrix);
+    n++;
+  }
+  for(const m of [poles,arms,lamps]){m.instanceMatrix.needsUpdate=true;m.castShadow=false;m.receiveShadow=false;g.add(m)}
+}
 function buildSegment(g, seed) {
   clearGroup(g);
   plane(g,18,48,mats.asphalt,0,-.22,0,true);
+  addTracksideLighting(g,seed);
   for(const center of lanes) addTrack(g,center);
   addDistantBackdrop(g,seed);
   const kind = seed % 8;
@@ -1232,7 +1256,7 @@ function startRun() {
 }
 function endRun() {
   if(!running)return;
-  hitReact=.72;hitDirection=(Math.random()<.5?-1:1);
+  hitReact=.72;hitDirection=(Math.random()<.5?-1:1);shake=.48;
   running=false;paused=false;
   const earnedXP=Math.floor(distance/10)+coins*3;xp+=earnedXP;store.set('or3d_xp',xp);saveDaily();
   $('pause-overlay').classList.add('hidden');$('touch-controls').style.display='none';$('pause-button').style.display='none';
@@ -1395,7 +1419,7 @@ function animate() {
         const safe=o.type==='slide'||o.type==='signal'?slideTime>0:o.type==='barrier'?jumpY>1.18:o.type==='crate'||o.type==='bin'?jumpY>1.55:o.type==='pothole'?jumpY>.9:o.type==='spikes'?jumpY>1.25:o.type==='cart'?jumpY>.95:o.type==='train'?false:jumpY>1.45;
         if(!safe) {
           hitReact=.48;hitDirection=player.root.position.x<lanes[o.lane]?-1:1;
-          if(shield>0){shield--;o.mesh.position.z=19;player.root.rotation.z=hitDirection*.24;burst(player.root.position.x,1,2.5,0x55eaff,22);$('power-status').textContent='ЩИТ: '+shield;if(vibrationEnabled&&navigator.vibrate)navigator.vibrate([18,20,35])}
+          if(shield>0){shield--;shake=.24;o.mesh.position.z=19;player.root.rotation.z=hitDirection*.24;burst(player.root.position.x,1,2.5,0x55eaff,22);$('power-status').textContent='ЩИТ: '+shield;if(vibrationEnabled&&navigator.vibrate)navigator.vibrate([18,20,35])}
           else {if(vibrationEnabled&&navigator.vibrate)navigator.vibrate([35,25,55]);burst(player.root.position.x,1,2.5,0xff5264,18);endRun();break}
         }
       }
@@ -1438,10 +1462,12 @@ function animate() {
     player.root.position.x+=hitDirection*k*.012;
   }
   const followX=player.root.position.x*.42;
-  camera.position.x=THREE.MathUtils.damp(camera.position.x,followX,5.5,dt);
-  camera.position.y=THREE.MathUtils.damp(camera.position.y,5.0+jumpY*.08,3.2,dt);
+  const shakeX=shake>0?Math.sin(t*53)*shake*.17:0;
+  const shakeY=shake>0?Math.cos(t*67)*shake*.11:0;
+  camera.position.x=THREE.MathUtils.damp(camera.position.x,followX+shakeX,5.5,dt);
+  camera.position.y=THREE.MathUtils.damp(camera.position.y,5.0+jumpY*.08+shakeY,3.2,dt);
   camera.position.z=THREE.MathUtils.damp(camera.position.z,11.6,3,dt);
-  camera.lookAt(player.root.position.x*.18,1.25+jumpY*.08,-11.5);
+  camera.lookAt(player.root.position.x*.18+shakeX*.5,1.25+jumpY*.08+shakeY*.5,-11.5);
   renderer.render(scene,camera);
 }
 animate();
