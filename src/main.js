@@ -419,7 +419,7 @@ function spawnCoinLine(z,laneIndex,count=8,arc=false) {
     const coin=new THREE.Mesh(new THREE.TorusGeometry(.34,.105,9,20),mats.gold);
     coin.position.set(lanes[laneIndex],1.45+(arc?Math.sin(i/(count-1)*Math.PI)*1.1:0),z-i*2.15);
     coin.rotation.y=Math.PI/2; coin.castShadow=true;scene.add(coin);
-    pickups.push({mesh:coin,type:'coin'});
+    pickups.push({mesh:coin,type:'coin',baseY:coin.position.y,phase:i});
   }
 }
 function spawnPower(z) {
@@ -555,7 +555,7 @@ function animate() {
     }
     for(let i=pickups.length-1;i>=0;i--) {
       const p=pickups[i];p.mesh.position.z+=speed*dt;p.mesh.rotation.y+=dt*3;
-      if(p.type==='coin')p.mesh.position.y+=Math.sin(t*5+i)*.001;
+      if(p.type==='coin')p.mesh.position.y=p.baseY+Math.sin(t*5+p.phase)*.055;
       else p.mesh.position.y=1.6+Math.sin(t*4+i)*.13;
       if(magnetTime>0&&p.type==='coin'&&Math.abs(p.mesh.position.z-2.5)<19) {
         p.mesh.position.x=THREE.MathUtils.damp(p.mesh.position.x,player.root.position.x,5,dt);
