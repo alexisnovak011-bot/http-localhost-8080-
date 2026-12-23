@@ -27,7 +27,7 @@ button span{float:right;font-size:19px;line-height:12px}
 .touch-hint{position:absolute;z-index:2;bottom:max(15px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:9px;font-weight:800;letter-spacing:1.5px;color:#ffffff78;pointer-events:none;text-shadow:0 2px 8px #000}
 .flash{position:absolute;inset:0;z-index:4;pointer-events:none;background:#ff354b;opacity:0;transition:opacity .12s}
 .flash.hit{opacity:.22}
-@media(max-width:390px){.hud{left:12px;right:12px}.brand{font-size:19px}.stats{gap:5px}.stats>div{min-width:61px;padding:7px 6px}.stats strong{font-size:20px}.panel{padding:26px 19px 21px}}
+@media(max-width:430px){.hud{left:10px;right:10px;gap:7px}.brand{font-size:17px;letter-spacing:1px}.brand small{font-size:8px;letter-spacing:2px}.stats{gap:4px}.stats>div{min-width:53px;padding:7px 5px}.stats small{font-size:7px;letter-spacing:.5px}.stats strong{font-size:19px}.panel{padding:26px 19px 21px}}
 
 /* Premium cinematic city-racer interface */
 .hud{left:clamp(12px,3vw,34px);right:clamp(12px,3vw,34px)}
@@ -41,6 +41,6 @@ button span{float:right;font-size:19px;line-height:12px}
 .panel p{color:#c5c6c3}.record-line{border-color:#ffffff20;color:#b9b8b2}
 button{border-radius:5px;background:linear-gradient(100deg,#f3bd83,#dc8750);color:#1b1713;box-shadow:0 9px 28px #d7834b40}
 .controls-hint{color:#b4a99a}
-@media(max-width:390px){.brand{font-size:18px}.stats>div{min-width:57px}}
+@media(max-width:430px){.brand{font-size:17px}.stats>div{min-width:53px}}\n@media(max-height:560px) and (orientation:landscape){.panel{padding:15px 20px}.panel h1{font-size:48px;margin:10px 0 12px}.panel p{margin-bottom:12px}.record-line{padding:7px 2px}button{margin-top:12px;padding:12px}.controls-hint{margin-top:9px}.hud{top:8px}.touch-hint{bottom:7px}}
 
 .power-status{position:absolute;top:76px;left:50%;transform:translateX(-50%);padding:6px 12px;border:1px solid #f3bd8355;border-radius:20px;background:#111b23cc;color:#ffe0b8;font-size:10px;font-weight:900;letter-spacing:1px;white-space:nowrap;text-shadow:0 2px 8px #000;pointer-events:none}
