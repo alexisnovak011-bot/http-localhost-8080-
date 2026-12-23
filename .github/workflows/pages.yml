@@ -64,11 +64,23 @@ jobs:
                       last_error = error
                       if attempt < 2:
                           time.sleep(attempt * 4)
-              raise RuntimeError(f"Could not download {asset} after 3 attempts: {last_error}")
+              raise RuntimeError(f"Could not download {asset} after 2 attempts: {last_error}")
 
-          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-              for result in pool.map(download_asset, assets):
-                  print(result)
+          failures = []
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              futures = {pool.submit(download_asset, asset): asset for asset in assets}
+              for future in concurrent.futures.as_completed(futures):
+                  asset = futures[future]
+                  try:
+                      print(future.result())
+                  except Exception as error:
+                      message = f"{asset}: {error}"
+                      failures.append(message)
+                      print(f"::warning::{message}")
+          if failures:
+              print("Some PBR files were unavailable. The game will use its procedural fallback for those materials.")
+          else:
+              print("All requested PBR texture sets are ready.")
           PY
       - name: Build
         run: npm run build
