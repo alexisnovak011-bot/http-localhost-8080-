@@ -414,7 +414,7 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
   tree.position.set(x,0,z);parent.add(tree);return tree;
 }
 function addCity(g, seed) {
-  const facade=[mats.facadeA,mats.facadeB,mats.facadeC,mats.brickDark];
+  const facade=[mats.facadeA,mats.facadeB,mats.facadeC,mats.facadeStone,mats.brickDark];
   const windowGeo=new THREE.BoxGeometry(.78,1.08,.055);
   const litGeo=new THREE.BoxGeometry(.52,.72,.07);
   for(const side of [-1,1]) {
