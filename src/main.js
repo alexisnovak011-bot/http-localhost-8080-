@@ -353,7 +353,7 @@ let totalCoins = Number(store.get('or3d_coins', '0'));
 let lifetimeStats=(()=>{try{return {runs:0,coins:0,distance:0,jumps:0,slides:0,powers:0,...JSON.parse(store.get('or3d_lifetime','{}'))}}catch{return {runs:0,coins:0,distance:0,jumps:0,slides:0,powers:0}}})();
 let achievementClaims=(()=>{try{return new Set(JSON.parse(store.get('or3d_achievement_claims','[]')))}catch{return new Set()}})();
 let contractClaims=(()=>{try{return new Set(JSON.parse(store.get('or3d_contract_claims','[]')))}catch{return new Set()}})();
-function trackStat(key,amount=1){lifetimeStats[key]=(lifetimeStats[key]||0)+amount;store.set('or3d_lifetime',JSON.stringify(lifetimeStats));}
+function trackStat(key,amount=1){lifetimeStats[key]=(lifetimeStats[key]||0)+amount;if(key!=='distance')store.set('or3d_lifetime',JSON.stringify(lifetimeStats));}
 let vibrationEnabled = store.get('or3d_vibration', '1') === '1';
 let selectedSkin = Number(store.get('or3d_skin', '0'));
 let xp = Number(store.get('or3d_xp','0'));
@@ -1300,7 +1300,7 @@ function removeMesh(mesh) {
   mesh.traverse(o=>{if(o.isMesh){if(o.geometry&&!sharedGeometries.has(o.geometry))o.geometry.dispose();if(Array.isArray(o.material)){for(const m of o.material)if(!sharedMaterials.has(m)&&!Object.values(mats).includes(m)&&!graffitiMats.includes(m))m.dispose()}else if(o.material&&!sharedMaterials.has(o.material)&&!Object.values(mats).includes(o.material)&&!graffitiMats.includes(o.material))o.material.dispose()}});
 }
 function changeLane(dir) { if(!running)return; laneTarget=THREE.MathUtils.clamp(laneTarget+dir,0,2); }
-function jump() { if(running && jumpY<.04 && slideTime<=0){jumpV=selectedSkin===8?11.2:10.4;daily.jumps=(daily.jumps||0)+1;trackStat('jumps',1);} }
+function jump() { if(running && jumpY<.04 && slideTime<=0){jumpV=10.4;daily.jumps=(daily.jumps||0)+1;trackStat('jumps',1);} }
 function slide() { if(running && jumpY<.5){slideTime=.78;daily.slides=(daily.slides||0)+1;trackStat('slides',1);} }
 function pauseRun() {
   if (!running || paused) return;
@@ -1445,7 +1445,7 @@ function animate() {
   if(running) {
     elapsed+=dt;speed=Math.min(17+elapsed*.34,31)*(slowTime>0?.72:1);
     const distanceDelta=speed*dt*.72*(scoreTime>0?1.5:1)*(selectedSkin===4?1.08:1);distance+=distanceDelta;daily.distance+=distanceDelta;trackStat('distance',distanceDelta);
-    dailySaveTick+=dt;if(dailySaveTick>.5){saveDaily();dailySaveTick=0}
+    dailySaveTick+=dt;if(dailySaveTick>.5){saveDaily();store.set('or3d_lifetime',JSON.stringify(lifetimeStats));dailySaveTick=0}
     const shownDistance=Math.floor(distance);
     if(shownDistance!==lastShownDistance){$('distance').textContent=shownDistance+' м';lastShownDistance=shownDistance}
     if((elapsed*10|0)!==lastProgressTick){$('progress').style.width=(distance%500)/5+'%';lastProgressTick=(elapsed*10|0)}
@@ -1530,7 +1530,7 @@ function animate() {
       const same=Math.abs(player.root.position.x-lanes[o.lane])<1.05;
       const dz=Math.abs(o.mesh.position.z-player.root.position.z);
       if(same&&dz<(o.type==='train'?7.6:1.0)) {
-        const safe=hoverTime>0||(o.type==='slide'||o.type==='signal'?slideTime>0:o.type==='barrier'?jumpY>1.18:o.type==='crate'||o.type==='bin'?jumpY>1.55:o.type==='pothole'?jumpY>.9:o.type==='spikes'?jumpY>1.25:o.type==='cart'?jumpY>.95:o.type==='train'?false:jumpY>1.45);
+        const safe=(o.type==='slide'||o.type==='signal'?slideTime>0:o.type==='barrier'?jumpY>1.18:o.type==='crate'||o.type==='bin'?jumpY>1.55:o.type==='pothole'?jumpY>.9:o.type==='spikes'?jumpY>1.25:o.type==='cart'?jumpY>.95:o.type==='train'?false:jumpY>1.45);
         if(!safe) {
           if(hoverTime>0){hoverTime=0;$('power-status').textContent='ЭНЕРГОЩИТ ПОГЛОТИЛ УДАР';burst(player.root.position.x,1.4,2.5,0x68ffbd,22);o.mesh.position.z=19;continue;}
           hitReact=.48;hitDirection=player.root.position.x<lanes[o.lane]?-1:1;
@@ -1549,7 +1549,7 @@ function animate() {
       }
       if(p.mesh.position.z>17){removeMesh(p.mesh);pickups.splice(i,1);continue}
       if(Math.abs(p.mesh.position.x-player.root.position.x)<.85&&Math.abs(p.mesh.position.z-2.5)<1.15) {
-        if(p.type==='coin'){const gain=(doubleTime>0?2:1)+upgradeLevels.coin+(selectedSkin===8?1:0);coins+=gain;totalCoins+=gain;daily.coins+=gain;trackStat('coins',gain);xp+=2*gain;$('coins').textContent=coins;store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp);saveDaily();refreshWallet();if(vibrationEnabled&&navigator.vibrate)navigator.vibrate(8);burst(p.mesh.position.x,1.4,p.mesh.position.z,0xffd34f,7)}
+        if(p.type==='coin'){const gain=(doubleTime>0?2:1)+upgradeLevels.coin+(selectedSkin===8?1:0)+((selectedSkin===2)?1:0);coins+=gain;totalCoins+=gain;daily.coins+=gain;trackStat('coins',gain);xp+=2*gain;$('coins').textContent=coins;store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp);saveDaily();refreshWallet();if(vibrationEnabled&&navigator.vibrate)navigator.vibrate(8);burst(p.mesh.position.x,1.4,p.mesh.position.z,0xffd34f,7)}
         else if(p.type==='magnet'){magnetTime=12+upgradeLevels.magnet*3+(selectedSkin===5?3:0);daily.powers++;trackStat('powers',1);saveDaily();$('power-status').textContent='МАГНИТ 12с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0x45e8ff,16)}
         else if(p.type==='double'){doubleTime=10+upgradeLevels.double*2+(selectedSkin===7?3:0);daily.powers++;trackStat('powers',1);saveDaily();$('power-status').textContent='МОНЕТЫ ×2 · 10с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0xffd34f,18)}
         else if(p.type==='shield'){shield=Math.min(2+upgradeLevels.shield,shield+1);daily.powers++;trackStat('powers',1);saveDaily();$('power-status').textContent='ЩИТ: '+shield;burst(p.mesh.position.x,1.5,p.mesh.position.z,0x66ffb5,16)}
