@@ -9,8 +9,8 @@ const store = {
 };
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9ac4d8);
-scene.fog = new THREE.Fog(0x9ac4d8, 48, 190);
+scene.background = new THREE.Color(0x91b6c8);
+scene.fog = new THREE.Fog(0x91b6c8, 58, 220);
 const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, .1, 300);
 camera.position.set(0, 5.0, 11.6);
 camera.lookAt(0, 1.25, -11.5);
@@ -23,13 +23,14 @@ renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.toneMappingExposure = 1.32;
+renderer.physicallyCorrectLights = true;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.autoUpdate = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-scene.add(new THREE.HemisphereLight(0xdff4ff, 0x39404a, 2.05));
-const sun = new THREE.DirectionalLight(0xffe0b4, 2.8);
+scene.add(new THREE.HemisphereLight(0xe4f3ff, 0x343b3c, 1.65));
+const sun = new THREE.DirectionalLight(0xffe4c2, 3.15);
 sun.position.set(-16, 25, 12);
 sun.castShadow = true;
 sun.shadow.mapSize.set(lowPowerDevice() ? 512 : mobile() ? 1024 : 2048, lowPowerDevice() ? 512 : mobile() ? 1024 : 2048);
@@ -54,7 +55,12 @@ const mats = {
   green: material(0x23b879, .48), black: material(0x101820, .7),
   lamp: material(0xffe7a9,.22,.05,{emissive:0xffc76a,emissiveIntensity:2.2}),
   gold: material(0xffd34e, .22, .72, { emissive: 0x9b5b08, emissiveIntensity: .45 }),
-  neon: material(0x45e8ff, .2, .15, { emissive: 0x087d9a, emissiveIntensity: 1.1 })
+  neon: material(0x45e8ff, .2, .15, { emissive: 0x087d9a, emissiveIntensity: 1.1 }),
+  ballast: material(0x77736a,.98), facadeA: material(0x9b8774,.88),
+  facadeB: material(0x647987,.86), facadeC: material(0xb3a38c,.9),
+  trim: material(0x343d43,.62,.22), foliage: material(0x426b4c,.92),
+  foliageLight: material(0x78945a,.9), brickDark: material(0x594a43,.92),
+  windowWarm: material(0x9ac9d4,.2,.18,{emissive:0xffc56a,emissiveIntensity:.42})
 };
 
 const loader = new THREE.TextureLoader();
@@ -101,6 +107,11 @@ function applyFallback(target,color,seed,mode,rx,ry) {
   [mats.steel,'#65737b',5,'metal',2,2],[mats.train,'#1c718e',6,'metal',2,3],
   [mats.wood,'#79502e',7,'wood',2,5],[mats.tactile,'#d1a947',8,'surface',2,5]
 ].forEach(([m,c,s,mode,x,y])=>applyFallback(m,c,s,mode,x,y));
+applyFallback(mats.ballast,'#625f59',31,'surface',9,16);
+applyFallback(mats.facadeA,'#9b8774',32,'surface',3,4);
+applyFallback(mats.facadeB,'#647987',33,'surface',3,4);
+applyFallback(mats.facadeC,'#b3a38c',34,'surface',3,4);
+applyFallback(mats.brickDark,'#594a43',35,'brick',4,4);
 
 pbr('Asphalt001', mats.asphalt, 7, 18, .35);
 pbr('Concrete049', mats.platform, 4, 14, .42);
@@ -152,13 +163,25 @@ const graffitiMats = [0,1,2].map(i => new THREE.MeshStandardMaterial({
 }));
 
 function addTrack(g, center) {
-  box(g, 2.65, .22, 48, mats.concrete, center, -.08, 0, false);
-  const tieGeo = new THREE.BoxGeometry(2.55,.14,.34);
-  const ties = new THREE.InstancedMesh(tieGeo,mats.wood,20);
-  const dummy = new THREE.Object3D(); let n=0;
-  for(let z=-22;z<=21;z+=2.35){dummy.position.set(center,.08,z);dummy.updateMatrix();ties.setMatrixAt(n++,dummy.matrix)}
-  ties.count=n;ties.instanceMatrix.needsUpdate=true;g.add(ties);
-  for(const dx of [-.86,.86]) box(g,.13,.19,48,mats.rail,center+dx,.22,0,false);
+  // Deep granular track bed instead of a flat concrete strip.
+  box(g,2.95,.24,48,mats.ballast,center,-.12,0,false);
+  const stoneGeo=new THREE.DodecahedronGeometry(.075,0);
+  const stones=new THREE.InstancedMesh(stoneGeo,mats.concrete,360);
+  const d=new THREE.Object3D();let n=0;let seed=Math.round((center+4)*997)+31;
+  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  for(let i=0;i<360;i++){
+    d.position.set(center+(rnd()-.5)*2.65,-.005+rnd()*.075,-23+rnd()*46);
+    d.rotation.set(rnd()*3,rnd()*3,rnd()*3);const s=.45+rnd()*1.1;d.scale.set(s,s*.55,s);d.updateMatrix();stones.setMatrixAt(n++,d.matrix);
+  }
+  stones.count=n;stones.instanceMatrix.needsUpdate=true;g.add(stones);
+  const tieGeo=new THREE.BoxGeometry(2.7,.16,.42);
+  const ties=new THREE.InstancedMesh(tieGeo,mats.wood,22);
+  for(let i=0;i<22;i++){d.position.set(center,.09,-23+i*2.18);d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();ties.setMatrixAt(i,d.matrix)}
+  ties.instanceMatrix.needsUpdate=true;g.add(ties);
+  for(const dx of [-.86,.86]) {
+    box(g,.16,.22,48,mats.rail,center+dx,.23,0,false);
+    box(g,.27,.055,48,mats.steel,center+dx,.35,0,false);
+  }
 }
 function addStreetFurniture(g, side, z) {
   const x = side * 5.35;
@@ -198,22 +221,56 @@ function addStation(g, seed) {
   box(g,1.8,.22,48,mats.concrete,7.2,.22,0,false);
 }
 function addCity(g, seed) {
-  const windowGeo=new THREE.BoxGeometry(.72,1.05,.045);
+  const facade=[mats.facadeA,mats.facadeB,mats.facadeC,mats.brickDark];
+  const windowGeo=new THREE.BoxGeometry(.78,1.08,.055);
+  const litGeo=new THREE.BoxGeometry(.52,.72,.07);
   for(const side of [-1,1]) {
-    box(g,1.2,12,48,mats.concrete,side*8.5,5.8,0,false);
-    const windows=new THREE.InstancedMesh(windowGeo,mats.glass,72);
-    const dummy=new THREE.Object3D();let n=0;
-    for(let z=-18;z<=18;z+=12) {
-      const x=side*(12.5+Math.random()*1.5),height=8+Math.random()*8;
-      box(g,5.5,height,7,mats.brick,x,height/2,z,false);
-      for(let y=2;y<height-1;y+=2.5) for(let col=-1;col<=1;col++) {
-        dummy.position.set(x+col*1.5,y,z+3.53);dummy.updateMatrix();windows.setMatrixAt(n++,dummy.matrix);
+    // Layered city blocks with varied heights, setbacks, cornices and window grids.
+    for(let b=0;b<4;b++) {
+      const z=-20+b*13.2, x=side*(10.3+(b%2)*1.3);
+      const w=5.8+(b%3)*.65, h=10+(b*7+seed%5)%12;
+      const base=box(g,w,h,11.8,facade[(b+seed)%facade.length],x,h/2,z,false);
+      base.receiveShadow=true;
+      box(g,w+.18,.28,12.0,mats.trim,x,h-.12,z,false);
+      box(g,w+.42,.18,12.2,mats.facadeC,x,h+.08,z,false);
+      // Recessed-looking window grid and occasional warm interior lights.
+      const windows=new THREE.InstancedMesh(windowGeo,mats.glass,48);
+      const lights=new THREE.InstancedMesh(litGeo,mats.windowWarm,24);
+      const d=new THREE.Object3D();let n=0,ln=0;
+      for(let floor=1.7;floor<h-1;floor+=2.35) {
+        for(let col=-1;col<=1;col++) {
+          d.position.set(x+col*1.65,floor,z+6.01);d.updateMatrix();windows.setMatrixAt(n++,d.matrix);
+          if(((floor*3+col+b+seed)%5)===0){d.position.set(x+col*1.65,floor,z+6.045);d.scale.set(.72,.72,1);d.updateMatrix();lights.setMatrixAt(ln++,d.matrix);d.scale.set(1,1,1)}
+        }
+      }
+      windows.count=n;windows.instanceMatrix.needsUpdate=true;g.add(windows);
+      lights.count=ln;lights.instanceMatrix.needsUpdate=true;g.add(lights);
+      // Vertical facade fins, balconies and fire escapes break the box silhouette.
+      for(const col of [-1,1]) {
+        box(g,.12,h-.8,.16,mats.trim,x+col*(w*.42),h/2,z+6.12,false);
+        for(let floor=2.8;floor<h-1;floor+=4.7) {
+          box(g,1.35,.09,.65,mats.steel,x+col*1.55,floor,z+6.35,false);
+          box(g,1.35,.48,.06,mats.trim,x+col*1.55,floor+.25,z+6.65,false);
+        }
       }
     }
-    windows.count=n;windows.instanceMatrix.needsUpdate=true;g.add(windows);
+    // Street-level trees, planters and warm street lamps.
+    for(let z=-17;z<=17;z+=17) {
+      const x=side*6.9;
+      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,2.25,8),mats.wood);
+      trunk.position.set(x,1.12,z);trunk.castShadow=true;g.add(trunk);
+      for(let k=0;k<5;k++) {
+        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.68+(k%2)*.16,1),k%2?mats.foliageLight:mats.foliage);
+        crown.position.set(x+(Math.sin(k*2.4)*.5),2.15+(k%3)*.38,z+Math.cos(k*2.4)*.45);
+        crown.castShadow=true;g.add(crown);
+      }
+      box(g,1.45,.38,1.45,mats.trim,x,.2,z,false);
+      box(g,.12,4.8,.12,mats.trim,side*5.7,2.4,z+3,false);
+      box(g,.8,.09,.28,mats.lamp,side*5.7,4.72,z+3,false);
+    }
     for(let z=-16;z<=16;z+=16) {
-      const billboard=new THREE.Mesh(new THREE.PlaneGeometry(4.5,2.2),graffitiMats[(seed+1)%3]);
-      billboard.position.set(side*7.82,5,z);billboard.rotation.y=side<0?Math.PI/2:-Math.PI/2;g.add(billboard);
+      const billboard=new THREE.Mesh(new THREE.PlaneGeometry(3.8,1.7),graffitiMats[(seed+1)%3]);
+      billboard.position.set(side*7.8,5.1,z);billboard.rotation.y=side<0?Math.PI/2:-Math.PI/2;g.add(billboard);
     }
   }
 }
