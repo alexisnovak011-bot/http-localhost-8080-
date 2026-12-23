@@ -80,7 +80,7 @@ loadPBR("Bricks113A",mats.building,2,2);
 const physicsFloor = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.18,-85));
 physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(115,.18,220),physicsFloor);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(230,440),snowMat);
-ground.rotation.x=-Math.PI/2; ground.position.set(0,-.18,-85); ground.receiveShadow=true; scene.add(ground);
+ground.rotation.x=-Math.PI/2; ground.position.set(0,0,-85); ground.receiveShadow=true; scene.add(ground);
 // Each railway has one raised ballast bed. No full-width road or coplanar surface underneath the tracks.
 for(const center of [-3,0,3]){
  const bed=new THREE.Mesh(new THREE.BoxGeometry(2.55,.24,440),gravelMat);
