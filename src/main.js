@@ -610,10 +610,17 @@ function addElevated(g, seed) {
 function addDistantBackdrop(g, seed) {
   let state=(seed*747796405+2891336453)>>>0;
   const rnd=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
-  const hillMats=[
+  if(!addDistantBackdrop.hillMats) addDistantBackdrop.hillMats=[
     new THREE.MeshStandardMaterial({color:0x617b70,roughness:1,flatShading:true}),
     new THREE.MeshStandardMaterial({color:0x718477,roughness:1,flatShading:true})
   ];
+  if(!addDistantBackdrop.buildingMats) addDistantBackdrop.buildingMats=[
+    new THREE.MeshStandardMaterial({color:0x75858a,roughness:.94}),
+    new THREE.MeshStandardMaterial({color:0x8c9189,roughness:.96}),
+    new THREE.MeshStandardMaterial({color:0x596d72,roughness:.92})
+  ];
+  if(!addDistantBackdrop.treeMat) addDistantBackdrop.treeMat=
+    new THREE.MeshStandardMaterial({color:0x435f50,roughness:1,flatShading:true});
   for(const side of [-1,1]) {
     const positions=[],indices=[],nx=18,nz=18;
     for(let iz=0;iz<=nz;iz++) for(let ix=0;ix<=nx;ix++) {
@@ -630,19 +637,14 @@ function addDistantBackdrop(g, seed) {
     const hillGeo=new THREE.BufferGeometry();
     hillGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
     hillGeo.setIndex(indices);hillGeo.computeVertexNormals();
-    const hill=new THREE.Mesh(hillGeo,hillMats[(seed+side+2)&1]);
+    const hill=new THREE.Mesh(hillGeo,addDistantBackdrop.hillMats[(seed+side+2)&1]);
     hill.receiveShadow=false;hill.castShadow=false;g.add(hill);
 
     // Distant low-rise blocks and occasional towers create a readable city edge.
     const buildingGeo=new THREE.BoxGeometry(1,1,1);
-    const buildingMats=[
-      new THREE.MeshStandardMaterial({color:0x75858a,roughness:.94}),
-      new THREE.MeshStandardMaterial({color:0x8c9189,roughness:.96}),
-      new THREE.MeshStandardMaterial({color:0x596d72,roughness:.92})
-    ];
     for(let layer=0;layer<3;layer++) {
       const count=layer===0?13:layer===1?9:5;
-      const mesh=new THREE.InstancedMesh(buildingGeo,buildingMats[layer],count);
+      const mesh=new THREE.InstancedMesh(buildingGeo,addDistantBackdrop.buildingMats[layer],count);
       const d=new THREE.Object3D();
       for(let i=0;i<count;i++) {
         const h=layer===2?13+rnd()*19:layer===1?7+rnd()*12:4+rnd()*8;
@@ -657,8 +659,7 @@ function addDistantBackdrop(g, seed) {
 
     // Distant conifer silhouettes break the skyline and connect the city to parks.
     const treeGeo=new THREE.ConeGeometry(1,1,7,1);
-    const treeMat=new THREE.MeshStandardMaterial({color:0x435f50,roughness:1,flatShading:true});
-    const treeLine=new THREE.InstancedMesh(treeGeo,treeMat,15);
+    const treeLine=new THREE.InstancedMesh(treeGeo,addDistantBackdrop.treeMat,15);
     const d=new THREE.Object3D();
     for(let i=0;i<15;i++) {
       const x=side*(20+rnd()*27),z=-24+rnd()*48,h=3.5+rnd()*5.5;
