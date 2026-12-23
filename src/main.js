@@ -57,8 +57,8 @@ function makeSurfaceTexture(base, variation, repeatX, repeatY, size=256){
 }
 const snowTexture=makeSurfaceTexture('#dce7ed',255,34,58);
 const gravelTexture=makeSurfaceTexture('#343b40',210,4,70);
-const snowMat=new THREE.MeshStandardMaterial({color:0xffffff,map:snowTexture,roughness:.98,bumpMap:snowTexture,bumpScale:.012});
-const gravelMat=new THREE.MeshStandardMaterial({color:0xffffff,map:gravelTexture,roughness:1,bumpMap:gravelTexture,bumpScale:.025});
+const snowMat=new THREE.MeshStandardMaterial({color:0xffffff,map:snowTexture,roughness:.98,bumpMap:snowTexture,bumpScale:.008});
+const gravelMat=new THREE.MeshStandardMaterial({color:0xffffff,map:gravelTexture,roughness:1,bumpMap:gravelTexture,bumpScale:.012});
 // Load bundled 1K CC0 PBR maps. Procedural materials remain as an offline-safe fallback.
 const textureLoader=new THREE.TextureLoader();
 function loadPBR(id,material,repeatX=1,repeatY=1){
@@ -70,11 +70,16 @@ function loadPBR(id,material,repeatX=1,repeatY=1){
  });
 }
 // Keep the procedural cold snow surface: Ground111 is a brown earth/sand texture, not snow.
-loadPBR("Rock064",mats.rock,2.4,2.4);
+// Real CC0 image-based PBR maps. Repeats are tuned per physical surface to avoid oversized or stretched texels.
+loadPBR("Rock056",mats.rock,2.4,2.4);
 loadPBR("Metal064",mats.metal,2,2);
 loadPBR("Concrete049",mats.concrete,2,2);
 loadPBR("Wood099",mats.bark,2,3);
 loadPBR("Bricks113A",mats.building,2,2);
+loadPBR("Snow015",snowMat,34,58);
+loadPBR("Rock056",gravelMat,8,90);
+loadPBR("Wood099",mats.sleeper,1.4,18);
+loadPBR("Metal064",mats.rail,1,55);
 
 // Winter railway materials are procedural and require no remote texture at runtime.
 const physicsFloor = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.18,-85));
@@ -131,7 +136,7 @@ function makeMountainGeometry(radius,height,seed){
 }
 const mountainMat=mats.rock.clone();mountainMat.color.set(0xd7e0e4);mountainMat.vertexColors=true;mountainMat.roughness=.96;
 // Load maps on this clone too: the original rock material is textured asynchronously.
-loadPBR("Rock064",mountainMat,2.1,2.1);
+loadPBR("Rock056",mountainMat,2.1,2.1);
 // Distant, separated mountain ridge: controlled spacing prevents mountains intersecting each other.
 const ridge=[[-76,-154],[-48,-204],[-18,-158],[18,-207],[48,-158],[76,-207],[-76,-250],[-18,-260],[48,-258]];
 for(let i=0;i<ridge.length;i++){
