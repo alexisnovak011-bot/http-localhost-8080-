@@ -1,9 +1,13 @@
 import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
 import './style.css';
+
+await RAPIER.init();
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
 const scene = new THREE.Scene();
+const physicsWorld = new RAPIER.World({ x: 0, y: -24, z: 0 });
 scene.background = new THREE.Color(0x8999a8);
 scene.fog = new THREE.Fog(0x8999a8, 48, 190);
 const camera = new THREE.PerspectiveCamera( sixtyFive(), innerWidth / innerHeight, .1, 220 );
@@ -40,6 +44,28 @@ const mats={
  gold:mat(0xffd34f,.2,.8,{emissive:0x815000,emissiveIntensity:.35})
 };
 
+// CC0 PBR asphalt textures downloaded and packaged by the Pages workflow.
+const assetPath = `${import.meta.env.BASE_URL}assets/`;
+const textureLoader = new THREE.TextureLoader();
+function loadPbrTexture(file, colorSpace=THREE.NoColorSpace) {
+ const texture=textureLoader.load(assetPath+file,undefined,undefined,err=>console.warn('Optional texture unavailable:',file,err));
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.colorSpace=colorSpace;
+ return texture;
+}
+const asphaltColor=loadPbrTexture('asphalt-color.jpg',THREE.SRGBColorSpace);
+const asphaltNormal=loadPbrTexture('asphalt-normal.jpg');
+const asphaltRoughness=loadPbrTexture('asphalt-roughness.jpg');
+asphaltColor.repeat.set(2,80); asphaltNormal.repeat.set(2,80); asphaltRoughness.repeat.set(2,80);
+mats.road.map=asphaltColor;
+mats.road.normalMap=asphaltNormal;
+mats.road.normalScale.set(.38,.38);
+mats.road.roughnessMap=asphaltRoughness;
+mats.road.roughness=.92;
+mats.road.needsUpdate=true;
+
+const physicsFloor = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.08,-85));
+physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(115,.08,220),physicsFloor);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(230,440),mats.grass);
 ground.rotation.x=-Math.PI/2; ground.position.set(0,-.08,-85); ground.receiveShadow=true; scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(9,440),mats.road);
@@ -125,10 +151,12 @@ for(const x of [-.2,.2]){
  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.38,4,8),mats.blue);arm.position.set(x*2,1.28,0);arm.castShadow=true;runner.add(arm);arms.push(arm);
 }
 runner.position.set(0,0,2.15);
+const physicsBody=physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,.73,2.15).lockRotations().setLinearDamping(.05));
+physicsWorld.createCollider(RAPIER.ColliderDesc.capsule(.45,.28).setFriction(.8),physicsBody);
 const runnerShadow=new THREE.Mesh(new THREE.CircleGeometry(.7,24),new THREE.MeshBasicMaterial({color:0x001018,transparent:true,opacity:.25}));runnerShadow.rotation.x=-Math.PI/2;runnerShadow.position.set(0,.015,2.15);scene.add(runnerShadow);
 
 const lanes=[-3,0,3],obstacles=[],coins=[],particles=[];
-let running=false,dist=0,speed=14,elapsed=0,spawnTimer=.9,jumpV=0,playerY=0,targetLane=1,coinCount=0,swipe=null,shake=0,slideTimer=0;
+let running=false,dist=0,speed=14,elapsed=0,spawnTimer=.9,playerY=0,targetLane=1,coinCount=0,swipe=null,shake=0,slideTimer=0;
 const clock=new THREE.Clock();
 function spawnObstacle(z){
  const lane=Math.floor(Math.random()*3),r=Math.random();let mesh,type;
@@ -149,13 +177,13 @@ function burst(x,y,z,color=0x55eaff,count=10){
 }
 function clearRunObjects(){for(const o of obstacles)scene.remove(o.mesh);for(const c of coins)scene.remove(c.mesh);for(const p of particles)scene.remove(p.mesh);obstacles.length=0;coins.length=0;particles.length=0;}
 function reset(){
- clearRunObjects();dist=0;speed=14;elapsed=0;spawnTimer=.85;jumpV=0;playerY=0;targetLane=1;coinCount=0;shake=0;
+ clearRunObjects();dist=0;speed=14;elapsed=0;spawnTimer=.85;playerY=0;physicsBody.setTranslation({x:0,y:.73,z:2.15},true);physicsBody.setLinvel({x:0,y:0,z:0},true);physicsBody.wakeUp();targetLane=1;coinCount=0;shake=0;
  runner.position.set(0,0,2.15);runner.rotation.set(0,0,0);runner.scale.set(1,1,1);runnerShadow.position.x=0;slideTimer=0;
  $('distance').textContent='0 м';$('coins').textContent='0';$('progress').style.width='0%';
  for(let i=0;i<5;i++){spawnObstacle(-25-i*19);if(i%2===0)spawnCoin(-34-i*24)}
  running=true;$('overlay').classList.add('hidden');$('touch-hint').style.opacity='.8';
 }
-function jump(){if(running&&playerY<=.025){jumpV=10.6;burst(runner.position.x,.12,2.1,0x4deaff,5)}}
+function jump(){if(running&&playerY<=.035&&physicsBody.linvel().y<.25){physicsBody.applyImpulse({x:0,y:8.2,z:0},true);burst(runner.position.x,.12,2.1,0x4deaff,5)}}
 function changeLane(dir){if(running)targetLane=THREE.MathUtils.clamp(targetLane+dir,0,2);}
 function slide(){if(running&&playerY<.12)slideTimer=.9;}
 function finish(){
@@ -184,7 +212,7 @@ function animate(){
  if(running){
   elapsed+=dt;speed=Math.min(14+elapsed*.25,30);dist+=speed*dt*.8;
   $('distance').textContent=Math.floor(dist)+' м';$('progress').style.width=(dist%500)/5+'%';
-  jumpV-=27*dt;playerY+=jumpV*dt;if(playerY<0){playerY=0;jumpV=0}slideTimer=Math.max(0,slideTimer-dt);
+  physicsBody.setTranslation({x:runner.position.x,y:physicsBody.translation().y,z:2.15},true);physicsWorld.timestep=dt;physicsWorld.step();playerY=Math.max(0,physicsBody.translation().y-.73);slideTimer=Math.max(0,slideTimer-dt);
   runner.position.y=playerY;runner.scale.y=THREE.MathUtils.damp(runner.scale.y,slideTimer>0?.52:1,18,dt);runner.position.x=THREE.MathUtils.damp(runner.position.x,lanes[targetLane],13,dt);
   runner.rotation.z=THREE.MathUtils.damp(runner.rotation.z,(lanes[targetLane]-runner.position.x)*-.075,10,dt);
   runner.rotation.x=Math.sin(elapsed*13)*.025;
