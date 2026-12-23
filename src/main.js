@@ -4,35 +4,37 @@ import './style.css';
 const $ = id => document.getElementById(id);
 const canvas = $('world');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9bcce0);
-scene.fog = new THREE.Fog(0x9bcce0, 34, 145);
+scene.background = new THREE.Color(0x8999a8);
+scene.fog = new THREE.Fog(0x8999a8, 48, 190);
 const camera = new THREE.PerspectiveCamera( sixtyFive(), innerWidth / innerHeight, .1, 220 );
 function sixtyFive(){ return 64; }
-camera.position.set(0,5.3,10.8);
-camera.lookAt(0,1.15,-7);
+camera.position.set(0,5.6,11.8);
+camera.lookAt(0,1.25,-9);
 const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.3));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.info.autoReset = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 
-scene.add(new THREE.HemisphereLight(0xe4f7ff,0x40513b,2.1));
-const sun = new THREE.DirectionalLight(0xfff1d8,2.5);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x29313a,1.65));
+const sun = new THREE.DirectionalLight(0xffd5a0,3.0);
 sun.position.set(-12,22,10);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-22; sun.shadow.camera.right=22; sun.shadow.camera.top=25; sun.shadow.camera.bottom=-25;
 scene.add(sun);
-const fill = new THREE.DirectionalLight(0x64cfff,.65); fill.position.set(10,8,-15); scene.add(fill);
+const fill = new THREE.DirectionalLight(0x7aa9dc,.8); fill.position.set(10,8,-15); scene.add(fill);
 
 const mat=(color,roughness=.8,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
 const mats={
- grass:mat(0x426e43), road:mat(0x263542,.95), roadEdge:mat(0x6ad9e8,.4,.25,{emissive:0x087d92,emissiveIntensity:.35}),
- line:mat(0xc8e6e8,.65), bark:mat(0x65462f), leaf:mat(0x1d6545), leaf2:mat(0x39845a),
- rock:mat(0x788c91), blue:mat(0x078ac4,.42,.12), dark:mat(0x152b3c,.65), skin:mat(0xe8b58f),
+ concrete:mat(0x62676b,.94), building:mat(0x42464d,.82), glass:mat(0x182b3a,.22,.62), metal:mat(0x252b31,.45,.72), palm:mat(0x27664c,.78), lamp:mat(0xffd5a0,.25,.1,{emissive:0xffad59,emissiveIntensity:1.5}),
+ grass:mat(0x454b4d), road:mat(0x20262d,.96), roadEdge:mat(0xe2a66c,.45,.12,{emissive:0x6b351b,emissiveIntensity:.18}),
+ line:mat(0xe8e0ca,.72), bark:mat(0x554238), leaf:mat(0x1d6545), leaf2:mat(0x39845a),
+ rock:mat(0x788c91), blue:mat(0x263b50,.42,.12), dark:mat(0x15202a,.65), skin:mat(0xe8b58f),
  visor:mat(0x102a3c,.18,.65), cyan:mat(0x4deaff,.25,.3,{emissive:0x087b91,emissiveIntensity:.35}),
  red:mat(0xef554b,.42), orange:mat(0xffb52f,.45), purple:mat(0x9264df,.4),
  gold:mat(0xffd34f,.2,.8,{emissive:0x815000,emissiveIntensity:.35})
@@ -66,6 +68,48 @@ for(let i=0;i<18;i++){
  const mountain=new THREE.Mesh(new THREE.ConeGeometry(8+Math.random()*12,13+Math.random()*15,5),mat(i%2?0x91aeb2:0x78969f));
  mountain.position.set((Math.random()-.5)*125,5,-95-Math.random()*100);mountain.rotation.y=Math.random()*2;scene.add(mountain);
 }
+
+
+const urbanMat=[mat(0x55575a,.88),mat(0x343b43,.82),mat(0x77716b,.9),mat(0x3c4b55,.7)];
+const sidewalkMat=mat(0x777a79,.92),curbMat=mat(0xb4a99a,.85);
+for(const side of [-1,1]){
+ const sidewalk=new THREE.Mesh(new THREE.BoxGeometry(2.5,.18,440),sidewalkMat);
+ sidewalk.position.set(side*5.7,.02,-85);sidewalk.receiveShadow=true;scene.add(sidewalk);
+ const curb=new THREE.Mesh(new THREE.BoxGeometry(.16,.28,440),curbMat);
+ curb.position.set(side*4.55,.12,-85);scene.add(curb);
+}
+function addCityBlock(side,z){
+ const g=new THREE.Group(),w=7+Math.random()*5,d=9+Math.random()*8,h=13+Math.random()*27,x=side*(13+Math.random()*9);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),urbanMat[Math.floor(Math.random()*urbanMat.length)]);
+ body.position.y=h/2-.05;body.castShadow=true;body.receiveShadow=true;g.add(body);
+ const geo=new THREE.PlaneGeometry(.72,.95),wm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.28,metalness:.18,emissive:0xffb36b,emissiveIntensity:.45});
+ const windows=new THREE.InstancedMesh(geo,wm,36),dummy=new THREE.Object3D();let n=0;
+ for(let f=1;f<Math.min(9,Math.floor(h/2.5));f++)for(let c=0;c<4;c++){
+  if(Math.random()<.16)continue;
+  dummy.position.set(-w*.36+c*w*.24,f*2.35-h/2,d/2+.012);dummy.updateMatrix();windows.setMatrixAt(n++,dummy.matrix);
+ }
+ windows.count=n;windows.instanceMatrix.needsUpdate=true;g.add(windows);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.45,d*.72),mats.metal);roof.position.y=h+.12;g.add(roof);
+ g.position.set(x,0,z);scene.add(g);scenery.push(g);
+}
+for(let z=-275;z<80;z+=23)for(const side of [-1,1])addCityBlock(side,z+(Math.random()-.5)*8);
+function addPalm(x,z,s=1){
+ const g=new THREE.Group(),trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.22*s,4.2*s,8),mats.bark);
+ trunk.position.y=2.1*s;trunk.castShadow=true;g.add(trunk);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4,leaf=new THREE.Mesh(new THREE.ConeGeometry(.19*s,3.1*s,5),mats.palm);
+ leaf.position.set(Math.cos(a)*1.12*s,4.05*s+Math.sin(i*1.7)*.22*s,Math.sin(a)*1.12*s);
+ leaf.rotation.z=-Math.cos(a)*.95;leaf.rotation.x=Math.sin(a)*.95;g.add(leaf)}
+ g.position.set(x,0,z);scene.add(g);scenery.push(g);
+}
+for(let z=-255;z<95;z+=30)for(const side of [-1,1])addPalm(side*7.2,z+Math.random()*8,.8+Math.random()*.35);
+function addStreetLamp(side,z){
+ const g=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,5.5,8),mats.metal);
+ pole.position.y=2.75;g.add(pole);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,1.3),mats.metal);arm.position.set(-side*.48,5.35,0);g.add(arm);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.55),mats.lamp);head.position.set(-side*.95,5.25,0);g.add(head);
+ g.position.set(side*5.1,0,z);scene.add(g);scenery.push(g);
+}
+for(let z=-250;z<100;z+=34)for(const side of [-1,1])addStreetLamp(side,z);
 
 const runner=new THREE.Group();scene.add(runner);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.55,5,9),mats.blue);torso.position.y=1.2;torso.castShadow=true;runner.add(torso);
@@ -163,7 +207,7 @@ function animate(){
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.mesh.position.addScaledVector(p.v,dt);p.v.y-=9*dt;p.mesh.material.opacity=Math.max(0,p.life);if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}
  if(shake>0){shake=Math.max(0,shake-dt);camera.position.x=(Math.random()-.5)*shake*1.5}
  else camera.position.x=THREE.MathUtils.damp(camera.position.x,0,5,dt);
- camera.position.y=5.3+Math.sin(t*1.8)*.055;camera.lookAt(0,1.15,-7);
+ camera.position.y=5.6+Math.sin(t*1.3)*.045;camera.lookAt(0,1.25,-9);
  renderer.render(scene,camera);
 }
 animate();
