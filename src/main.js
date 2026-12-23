@@ -779,6 +779,23 @@ function addCity(g, seed) {
       }
       box(g,1.18,.34,.09,mats.blue,entryX,3.05,z+6.115,false);
       box(g,.82,.035,.025,mats.yellow,entryX,3.05,z+6.17,false);
+      // Ground-floor planters and compact wall lanterns soften the hard street frontage.
+      for(const planterSide of [-1,1]) {
+        const planterX=x+planterSide*w*.31;
+        box(g,1.42,.48,.78,mats.concrete,planterX,.39,z+6.32,false);
+        box(g,1.34,.075,.7,mats.trim,planterX,.67,z+6.32,false);
+        for(let shrub=0;shrub<5;shrub++) {
+          const shrubMesh=new THREE.Mesh(
+            new THREE.SphereGeometry(.19+(shrub%2)*.035,7,5),
+            shrub%2?mats.leaves:mats.leavesAlt
+          );
+          shrubMesh.position.set(planterX-.48+shrub*.24,.88,z+6.32+((shrub%2)*.12-.06));
+          shrubMesh.scale.set(1,.72,1);shrubMesh.castShadow=false;g.add(shrubMesh);
+        }
+        const lantern=new THREE.Mesh(new THREE.BoxGeometry(.22,.38,.13),mats.lamp);
+        lantern.position.set(planterX,2.25,z+6.18);g.add(lantern);
+        box(g,.34,.055,.2,mats.steel,planterX,2.48,z+6.19,false);
+      }
       // Continuous stone string-courses and roof coping break up the flat wall planes.
       for(let floor=4.05;floor<h-1;floor+=4.7) {
         box(g,w+.12,.13,.22,mats.concrete,x,floor,z+5.98,false);
