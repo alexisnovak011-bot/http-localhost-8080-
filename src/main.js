@@ -69,7 +69,7 @@ function loadPBR(id,material,repeatX=1,repeatY=1){
   material.bumpMap=null;material.needsUpdate=true;
  });
 }
-loadPBR("Ground111",snowMat,22,44);
+// Keep the procedural cold snow surface: Ground111 is a brown earth/sand texture, not snow.
 loadPBR("Rock064",mats.rock,2.4,2.4);
 loadPBR("Metal064",mats.metal,2,2);
 loadPBR("Concrete049",mats.concrete,2,2);
@@ -114,7 +114,7 @@ for(let z=-280;z<105;z+=10){
 function makeMountainGeometry(radius,height,seed){
  const segments=32,rings=12,positions=[],indices=[],colors=[];
  for(let ring=0;ring<=rings;ring++){
-  const t=ring/rings,profile=Math.pow(Math.sin(t*Math.PI*.5),.82)*(1-.18*t);
+  const t=ring/rings,profile=Math.pow(Math.cos(t*Math.PI*.5),.82)*(1-.12*t);
   for(let seg=0;seg<=segments;seg++){
    const a=seg/segments*Math.PI*2;
    const noise=1+.12*Math.sin(a*5+seed)+.075*Math.sin(a*11+seed*2)+.035*Math.sin(a*19);
@@ -122,14 +122,14 @@ function makeMountainGeometry(radius,height,seed){
    const y=height*t*(.96+.035*Math.sin(a*4+seed));
    positions.push(Math.cos(a)*r,y,Math.sin(a)*r);
    const snowline=THREE.MathUtils.smoothstep(t,.61,.88);
-   const shade=.68+.24*Math.sin(a*7+seed)*Math.sin(t*18);
+   const shade=.78+.16*Math.sin(a*7+seed)*Math.sin(t*18);
    colors.push(shade*(1-snowline)+.88*snowline,shade*(1-snowline)+.94*snowline,shade*(1-snowline)+1*snowline);
   }
  }
  for(let r=0;r<rings;r++)for(let s=0;s<segments;s++){const a=r*(segments+1)+s,b=a+segments+1;indices.push(a,b,a+1,b,b+1,a+1)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();return g;
 }
-const mountainMat=mats.rock.clone();mountainMat.vertexColors=true;mountainMat.roughness=.96;
+const mountainMat=mats.rock.clone();mountainMat.color.set(0xd7e0e4);mountainMat.vertexColors=true;mountainMat.roughness=.96;
 // Load maps on this clone too: the original rock material is textured asynchronously.
 loadPBR("Rock064",mountainMat,2.1,2.1);
 for(let i=0;i<20;i++){
