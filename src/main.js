@@ -340,6 +340,21 @@ let speed = worldSpeedStart, running = false, paused = false, distance = 0, coin
 let totalCoins = Number(store.get('or3d_coins', '0'));
 let vibrationEnabled = store.get('or3d_vibration', '1') === '1';
 let selectedSkin = Number(store.get('or3d_skin', '0'));
+let xp = Number(store.get('or3d_xp','0'));
+let ownedSkins = (()=>{try{return new Set(JSON.parse(store.get('or3d_owned','[0]')))}catch{return new Set([0])}})(); ownedSkins.add(0);
+const skinCatalog=[
+{name:'Уличный бегун',cost:0,hoodie:0x13a9b5,pants:0x18283c,cap:0xf34e46,shoe:0xf1eee2},
+{name:'Неоновый спринтер',cost:250,hoodie:0x8c55e8,pants:0x20203c,cap:0x32d8ef,shoe:0xf4f0ff},
+{name:'Золотой чемпион',cost:500,hoodie:0xf2b92f,pants:0x392b19,cap:0xffe36a,shoe:0xffffff},
+{name:'Уличный ниндзя',cost:850,hoodie:0x293443,pants:0x111820,cap:0x45e6a8,shoe:0xd9fff2},
+{name:'Огненный гонщик',cost:1200,hoodie:0xe64b32,pants:0x34202a,cap:0xffb13b,shoe:0xffffff},
+{name:'Ледяной пилот',cost:1800,hoodie:0x78cce9,pants:0x243b59,cap:0xe7fbff,shoe:0xffffff}
+];
+const level=()=>Math.floor(xp/500)+1;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let daily=(()=>{try{const d=JSON.parse(store.get('or3d_daily','{}'));return d.date===today()?d:{date:today(),coins:0,distance:0,powers:0,claimed:[]}}catch{return {date:today(),coins:0,distance:0,powers:0,claimed:[]}}})();
+const saveDaily=()=>store.set('or3d_daily',JSON.stringify(daily));
+let doubleTime=0,dailySaveTick=0;
 let lane = 1, laneTarget = 1, jumpY = 0, jumpV = 0, slideTime = 0;
 let elapsed = 0, spawnTimer = 1.1, powerTimer = 10, magnetTime = 0, shield = 0;
 let lastShownDistance=-1,lastProgressTick=-1;
@@ -1082,12 +1097,14 @@ function spawnCoinLine(z,laneIndex,count=8,arc=false) {
   }
 }
 function spawnPower(z) {
-  const type=Math.random()<.5?'magnet':'shield';
+  const r=Math.random(),type=r<.38?'magnet':r<.7?'shield':'double';
+  const color=type==='magnet'?mats.neon:type==='shield'?mats.green:mats.gold;
   const group=new THREE.Group();
-  const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),type==='magnet'?mats.neon:mats.green);
-  group.add(orb);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(.65,.07,8,24),mats.gold);
+  group.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),color));
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.65,.07,8,24),color);
   ring.rotation.x=Math.PI/2;group.add(ring);
+  const orbit=new THREE.Mesh(new THREE.TorusGeometry(.42,.035,6,18),mats.white);
+  orbit.rotation.y=Math.PI/2;group.add(orbit);
   group.position.set(lanes[Math.floor(Math.random()*3)],1.65,z);scene.add(group);
   pickups.push({mesh:group,type});
 }
@@ -1122,55 +1139,53 @@ function resumeRun() {
   $('touch-controls').style.display = 'block';$('pause-button').style.display='block';
   clock.getDelta();
 }
+function missionList(){
+ return [
+  {id:'coins',name:'Монетный дождь',desc:'Собери 30 монет сегодня.',value:Math.min(daily.coins,30)+' / 30',done:daily.coins>=30,reward:100},
+  {id:'distance',name:'Длинная дистанция',desc:'Пробеги 1 500 метров сегодня.',value:Math.min(Math.floor(daily.distance),1500)+' / 1 500 м',done:daily.distance>=1500,reward:150},
+  {id:'powers',name:'Энергия маршрута',desc:'Подбери 3 бонуса сегодня.',value:Math.min(daily.powers,3)+' / 3',done:daily.powers>=3,reward:120}
+ ].map(m=>({...m,claimed:(daily.claimed||[]).includes(m.id)}));
+}
 function showInfo(kind) {
-  const content = $('info-content');
-  const data = {
-    missions: { eyebrow:'ТВОЙ ПРОГРЕСС', title:'ЗАДАНИЯ', rows:[
-      ['Собиратель','Собери 100 монет за все забеги.',Math.min(totalCoins,100)+' / 100'],
-      ['Марафонец','Поставь рекорд 1 000 метров.',Math.min(best,1000)+' / 1 000 м'],
-      ['Покоритель путей','Проведи в одном забеге 60 секунд.','Цель: 60 секунд']
-    ]},
-    garage: { eyebrow:'ПЕРСОНАЛИЗАЦИЯ', title:'ГАРАЖ', rows:[
-      ['Уличный бегун','Бирюзовая экипировка · бесплатно',selectedSkin===0?'ВЫБРАНО':'Доступно'],
-      ['Неоновый спринтер','Фиолетовая экипировка · 250 монет',selectedSkin===1?'ВЫБРАНО':totalCoins>=250?'250 монет': 'Нужно ещё '+(250-totalCoins)],
-      ['Золотой чемпион','Золотая экипировка · 500 монет',selectedSkin===2?'ВЫБРАНО':totalCoins>=500?'500 монет':'Нужно ещё '+(500-totalCoins)]
-    ]},
-    settings: { eyebrow:'ПАРАМЕТРЫ ИГРЫ', title:'НАСТРОЙКИ', rows:[
-      ['Вибрация','Отклик при сборе монет и столкновениях.',vibrationEnabled?'ВКЛ':'ВЫКЛ'],
-      ['Управление','Свайпы или экранные кнопки: влево, вправо, прыжок и подкат.','СЕНСОРНОЕ']
-    ]}
-  }[kind];
-  $('info-eyebrow').textContent=data.eyebrow;
-  $('info-title').textContent=data.title;
-  content.innerHTML=data.rows.map((r,i)=>'<div class="info-row"><b>'+r[0]+'</b><span>'+r[1]+'</span><span class="info-value">'+r[2]+'</span>'+(kind==='garage'?'<button class="secondary-btn skin-action" data-skin="'+i+'">'+(i===selectedSkin?'ВЫБРАНО':i===0?'ВЫБРАТЬ':totalCoins>=(i===1?250:500)?'КУПИТЬ':'НЕДОСТАТОЧНО МОНЕТ')+'</button>':'')+(kind==='settings'&&i===0?'<button class="secondary-btn" id="vibration-toggle">ПЕРЕКЛЮЧИТЬ</button>':'')+'</div>').join('');
-  $('info-overlay').classList.remove('hidden');
+ const content=$('info-content');
+ $('info-eyebrow').textContent=kind==='missions'?'ЕЖЕДНЕВНЫЕ ЦЕЛИ':kind==='garage'?'МАГАЗИН ОБРАЗОВ':'ПАРАМЕТРЫ ИГРЫ';
+ $('info-title').textContent=kind==='missions'?'ЗАДАНИЯ':kind==='garage'?'ГАРАЖ':'НАСТРОЙКИ';
+ if(kind==='missions'){
+  content.innerHTML='<div class="progress-summary">УРОВЕНЬ '+level()+' · '+xp+' XP · '+totalCoins+' МОНЕТ</div>'+missionList().map(m=>'<div class="info-row"><b>'+m.name+'</b><span>'+m.desc+'</span><span class="info-value">'+m.value+' · НАГРАДА '+m.reward+'</span><button class="secondary-btn" data-claim="'+m.id+'" '+(!m.done||m.claimed?'disabled':'')+'>'+(m.claimed?'ПОЛУЧЕНО':m.done?'ЗАБРАТЬ НАГРАДУ':'В ПРОЦЕССЕ')+'</button></div>').join('');
+ }else if(kind==='garage'){
+  content.innerHTML='<div class="progress-summary">БАЛАНС: '+totalCoins+' МОНЕТ · ОТКРЫТО '+ownedSkins.size+'/'+skinCatalog.length+'</div>'+skinCatalog.map((s,i)=>'<div class="info-row"><b>'+s.name+'</b><span>Уникальная экипировка персонажа</span><span class="info-value">'+(s.cost?s.cost+' МОНЕТ':'БЕСПЛАТНО')+'</span><button class="secondary-btn skin-action" data-skin="'+i+'">'+(selectedSkin===i?'ВЫБРАНО':ownedSkins.has(i)?'ВЫБРАТЬ':totalCoins>=s.cost?'КУПИТЬ':'НУЖНО ЕЩЁ '+(s.cost-totalCoins))+'</button></div>').join('');
+ }else{
+  content.innerHTML='<div class="info-row"><b>Вибрация</b><span>Отклик при сборе монет и столкновениях.</span><span class="info-value">'+(vibrationEnabled?'ВКЛ':'ВЫКЛ')+'</span><button class="secondary-btn" id="vibration-toggle">ПЕРЕКЛЮЧИТЬ</button></div><div class="info-row"><b>Управление</b><span>Свайпы или экранные кнопки: влево, вправо, прыжок и подкат.</span><span class="info-value">СЕНСОРНОЕ</span></div>';
+ }
+ $('info-overlay').classList.remove('hidden');
 }
 function applySkin(id) {
-  const skins=[{hoodie:0x13a9b5,pants:0x18283c,cap:0xf34e46,shoe:0xf1eee2},{hoodie:0x8c55e8,pants:0x20203c,cap:0x32d8ef,shoe:0xf4f0ff},{hoodie:0xf2b92f,pants:0x392b19,cap:0xffe36a,shoe:0xffffff}];
-  const skin=skins[id]||skins[0];
-  player.hoodie.color.setHex(skin.hoodie);player.pants.color.setHex(skin.pants);
-  player.cap.color.setHex(skin.cap);player.shoe.color.setHex(skin.shoe);
-  selectedSkin=id;store.set('or3d_skin',id);
+ const skin=skinCatalog[id]||skinCatalog[0];
+ player.hoodie.color.setHex(skin.hoodie);player.pants.color.setHex(skin.pants);
+ player.cap.color.setHex(skin.cap);player.shoe.color.setHex(skin.shoe);
+ selectedSkin=id;store.set('or3d_skin',id);
 }
 function startRun() {
   for(const a of [...obstacles,...pickups])removeMesh(a.mesh);
   obstacles.length=0;pickups.length=0;
   for(const p of particles)removeMesh(p.mesh);particles.length=0;
   running=true;paused=false;$('pause-overlay').classList.add('hidden');$('info-overlay').classList.add('hidden');$('touch-controls').style.display='block';$('pause-button').style.display='block';distance=0;coins=0;speed=worldSpeedStart;elapsed=0;lastShownDistance=-1;lastProgressTick=-1;
-  lane=1;laneTarget=1;jumpY=0;jumpV=0;slideTime=0;spawnTimer=.8;powerTimer=9;magnetTime=0;shield=0;
+  lane=1;laneTarget=1;jumpY=0;jumpV=0;slideTime=0;spawnTimer=.8;powerTimer=9;magnetTime=0;doubleTime=0;shield=0;
   player.root.position.set(0,0,2.5);player.root.scale.set(1,1,1);
   $('distance').textContent='0 м';$('coins').textContent='0';$('power-status').textContent='';
   $('overlay').classList.add('hidden');$('touch-hint').style.opacity='1';
 }
 function endRun() {
   if(!running)return;
-  running=false;paused=false;$('pause-overlay').classList.add('hidden');$('touch-controls').style.display='none';$('pause-button').style.display='none';
+  running=false;paused=false;
+  const earnedXP=Math.floor(distance/10)+coins*3;xp+=earnedXP;store.set('or3d_xp',xp);saveDaily();
+  $('pause-overlay').classList.add('hidden');$('touch-controls').style.display='none';$('pause-button').style.display='none';
   const score=Math.floor(distance);
   if(score>best){best=score;store.set('or3d_best',best)}
   applySkin(selectedSkin);
 $('touch-controls').style.display='none';$('pause-button').style.display='none';
 $('best').textContent=best+' м';$('menu-best').textContent=best+' м';
-  $('intro').textContent='Забег окончен! Ты пробежал '+score+' м и собрал '+coins+' монет. Попробуй побить рекорд.';
+  $('intro').textContent='Забег окончен! '+score+' м · '+coins+' монет · +'+earnedXP+' XP. Уровень '+level()+'.';
   $('play').innerHTML='ЕЩЁ РАЗ <span>↻</span>';
   $('overlay').classList.remove('hidden');$('touch-hint').style.opacity='0';
   $('flash').classList.add('hit');setTimeout(()=>$('flash').classList.remove('hit'),170);
@@ -1202,16 +1217,19 @@ $('garage-open').addEventListener('click',()=>showInfo('garage'));
 $('settings-open').addEventListener('click',()=>showInfo('settings'));
 $('info-close').addEventListener('click',()=>$('info-overlay').classList.add('hidden'));
 $('info-content').addEventListener('click',e=>{
-  const skinButton=e.target.closest('[data-skin]');
-  if(skinButton){
-    const id=Number(skinButton.dataset.skin),cost=id===1?250:id===2?500:0;
-    if(id===selectedSkin){skinButton.textContent='УЖЕ ВЫБРАНО';return}
-    if(totalCoins<cost){skinButton.textContent='НЕ ХВАТАЕТ МОНЕТ';return}
-    totalCoins-=cost;store.set('or3d_coins',totalCoins);applySkin(id);showInfo('garage');
+ const claim=e.target.closest('[data-claim]');
+ if(claim){const m=missionList().find(x=>x.id===claim.dataset.claim);if(m&&m.done&&!m.claimed){
+  daily.claimed.push(m.id);totalCoins+=m.reward;xp+=m.reward;
+  store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp);saveDaily();showInfo('missions');
+ }}
+ const b=e.target.closest('[data-skin]');
+ if(b){const id=Number(b.dataset.skin),skin=skinCatalog[id];if(!skin)return;
+  if(!ownedSkins.has(id)){if(totalCoins<skin.cost){b.textContent='НЕ ХВАТАЕТ МОНЕТ';return}
+   totalCoins-=skin.cost;ownedSkins.add(id);store.set('or3d_coins',totalCoins);store.set('or3d_owned',JSON.stringify([...ownedSkins]));
   }
-  if(e.target.id==='vibration-toggle'){
-    vibrationEnabled=!vibrationEnabled;store.set('or3d_vibration',vibrationEnabled?'1':'0');showInfo('settings');
-  }
+  applySkin(id);showInfo('garage');
+ }
+ if(e.target.id==='vibration-toggle'){vibrationEnabled=!vibrationEnabled;store.set('or3d_vibration',vibrationEnabled?'1':'0');showInfo('settings')}
 });
 $('touch-controls').addEventListener('pointerdown',e=>{
   const control=e.target.closest('[data-control]');if(!control||!running)return;
@@ -1237,7 +1255,8 @@ function animate() {
   const dt=Math.min(clock.getDelta(),.033),t=clock.elapsedTime;
   if(running) {
     elapsed+=dt;speed=Math.min(17+elapsed*.34,31);
-    distance+=speed*dt*.72;
+    const distanceDelta=speed*dt*.72;distance+=distanceDelta;daily.distance+=distanceDelta;
+    dailySaveTick+=dt;if(dailySaveTick>.5){saveDaily();dailySaveTick=0}
     const shownDistance=Math.floor(distance);
     if(shownDistance!==lastShownDistance){$('distance').textContent=shownDistance+' м';lastShownDistance=shownDistance}
     if((elapsed*10|0)!==lastProgressTick){$('progress').style.width=(distance%500)/5+'%';lastProgressTick=(elapsed*10|0)}
@@ -1331,14 +1350,16 @@ function animate() {
       }
       if(p.mesh.position.z>17){removeMesh(p.mesh);pickups.splice(i,1);continue}
       if(Math.abs(p.mesh.position.x-player.root.position.x)<.85&&Math.abs(p.mesh.position.z-2.5)<1.15) {
-        if(p.type==='coin'){coins++;totalCoins++;$('coins').textContent=coins;store.set('or3d_coins',totalCoins);if(vibrationEnabled&&navigator.vibrate)navigator.vibrate(8);burst(p.mesh.position.x,1.4,p.mesh.position.z,0xffd34f,7)}
-        else if(p.type==='magnet'){magnetTime=10;$('power-status').textContent='МАГНИТ 10с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0x45e8ff,16)}
-        else{shield=Math.min(2,shield+1);$('power-status').textContent='ЩИТ: '+shield;burst(p.mesh.position.x,1.5,p.mesh.position.z,0x66ffb5,16)}
+        if(p.type==='coin'){const gain=doubleTime>0?2:1;coins+=gain;totalCoins+=gain;daily.coins+=gain;xp+=2*gain;$('coins').textContent=coins;store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp);saveDaily();if(vibrationEnabled&&navigator.vibrate)navigator.vibrate(8);burst(p.mesh.position.x,1.4,p.mesh.position.z,0xffd34f,7)}
+        else if(p.type==='magnet'){magnetTime=12;daily.powers++;saveDaily();$('power-status').textContent='МАГНИТ 12с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0x45e8ff,16)}
+        else if(p.type==='double'){doubleTime=10;daily.powers++;saveDaily();$('power-status').textContent='МОНЕТЫ ×2 · 10с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0xffd34f,18)}
+        else{shield=Math.min(2,shield+1);daily.powers++;saveDaily();$('power-status').textContent='ЩИТ: '+shield;burst(p.mesh.position.x,1.5,p.mesh.position.z,0x66ffb5,16)}
         removeMesh(p.mesh);pickups.splice(i,1);
       }
     }
-    magnetTime=Math.max(0,magnetTime-dt);
-    if(magnetTime<=0&&$('power-status').textContent.startsWith('МАГНИТ'))$('power-status').textContent=shield?'ЩИТ: '+shield:'';
+    magnetTime=Math.max(0,magnetTime-dt);doubleTime=Math.max(0,doubleTime-dt);
+    if(magnetTime<=0&&$('power-status').textContent.startsWith('МАГНИТ'))$('power-status').textContent=shield?'ЩИТ: '+shield:doubleTime>0?'МОНЕТЫ ×2 · '+Math.ceil(doubleTime)+'с':'';
+    if(doubleTime<=0&&$('power-status').textContent.startsWith('МОНЕТЫ'))$('power-status').textContent=shield?'ЩИТ: '+shield:magnetTime>0?'МАГНИТ '+Math.ceil(magnetTime)+'с':'';
     for(let i=particles.length-1;i>=0;i--) {
       const p=particles[i];p.life-=dt;p.mesh.position.addScaledVector(p.v,dt);p.v.y-=8*dt;
       if(p.life<=0){removeMesh(p.mesh);particles.splice(i,1)}
