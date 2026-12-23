@@ -338,11 +338,18 @@ const worldSpeedStart = 17;
 let speed = worldSpeedStart, running = false, distance = 0, coins = 0, best = Number(store.get('or3d_best', '0'));
 let lane = 1, laneTarget = 1, jumpY = 0, jumpV = 0, slideTime = 0;
 let elapsed = 0, spawnTimer = 1.1, powerTimer = 10, magnetTime = 0, shield = 0;
+let lastShownDistance=-1,lastProgressTick=-1;
 let swipe = null, shake = 0;
 const clock = new THREE.Clock();
 const segments = [], obstacles = [], pickups = [], particles = [];
-// Shared foliage buffers must survive recycling of any individual world segment.
+// Shared GPU resources are never disposed when a temporary object is recycled.
 const sharedGeometries = new WeakSet();
+const sharedMaterials = new WeakSet();
+const particleGeometry = new THREE.IcosahedronGeometry(.055,0);
+sharedGeometries.add(particleGeometry);
+const particleMaterials = new Map();
+const coinGeometry = new THREE.TorusGeometry(.34,.105,9,20);
+sharedGeometries.add(coinGeometry);
 const segmentLength = 48, segmentCount = 12;
 
 function box(parent, w, h, d, mat, x, y, z, cast=true) {
@@ -1028,7 +1035,7 @@ function addObstacle(type,laneIndex,z) {
 }
 function spawnCoinLine(z,laneIndex,count=8,arc=false) {
   for(let i=0;i<count;i++) {
-    const coin=new THREE.Mesh(new THREE.TorusGeometry(.34,.105,9,20),mats.gold);
+    const coin=new THREE.Mesh(coinGeometry,mats.gold);
     coin.position.set(lanes[laneIndex],1.45+(arc?Math.sin(i/(count-1)*Math.PI)*1.1:0),z-i*2.15);
     coin.rotation.y=Math.PI/2; coin.castShadow=true;scene.add(coin);
     pickups.push({mesh:coin,type:'coin',baseY:coin.position.y,phase:i});
@@ -1045,15 +1052,17 @@ function spawnPower(z) {
   pickups.push({mesh:group,type});
 }
 function burst(x,y,z,color,count=10) {
+  let particleMaterial=particleMaterials.get(color);
+  if(!particleMaterial){particleMaterial=new THREE.MeshBasicMaterial({color,transparent:true});particleMaterials.set(color,particleMaterial);sharedMaterials.add(particleMaterial)}
   for(let i=0;i<count;i++) {
-    const mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(.055,0),new THREE.MeshBasicMaterial({color,transparent:true}));
+    const mesh=new THREE.Mesh(particleGeometry,particleMaterial);
     mesh.position.set(x,y,z);scene.add(mesh);
     particles.push({mesh,v:new THREE.Vector3((Math.random()-.5)*5,Math.random()*4,(Math.random()-.5)*3),life:.55+Math.random()*.4});
   }
 }
 function removeMesh(mesh) {
   scene.remove(mesh);
-  mesh.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material)){for(const m of o.material)m.dispose()}else if(o.material && !Object.values(mats).includes(o.material) && !graffitiMats.includes(o.material))o.material.dispose()}});
+  mesh.traverse(o=>{if(o.isMesh){if(o.geometry&&!sharedGeometries.has(o.geometry))o.geometry.dispose();if(Array.isArray(o.material)){for(const m of o.material)if(!sharedMaterials.has(m)&&!Object.values(mats).includes(m)&&!graffitiMats.includes(m))m.dispose()}else if(o.material&&!sharedMaterials.has(o.material)&&!Object.values(mats).includes(o.material)&&!graffitiMats.includes(o.material))o.material.dispose()}});
 }
 function changeLane(dir) { if(!running)return; laneTarget=THREE.MathUtils.clamp(laneTarget+dir,0,2); }
 function jump() { if(running && jumpY<.04 && slideTime<=0){jumpV=10.4;} }
@@ -1062,7 +1071,7 @@ function startRun() {
   for(const a of [...obstacles,...pickups])removeMesh(a.mesh);
   obstacles.length=0;pickups.length=0;
   for(const p of particles)removeMesh(p.mesh);particles.length=0;
-  running=true;distance=0;coins=0;speed=worldSpeedStart;elapsed=0;
+  running=true;distance=0;coins=0;speed=worldSpeedStart;elapsed=0;lastShownDistance=-1;lastProgressTick=-1;
   lane=1;laneTarget=1;jumpY=0;jumpV=0;slideTime=0;spawnTimer=.8;powerTimer=9;magnetTime=0;shield=0;
   player.root.position.set(0,0,2.5);player.root.scale.set(1,1,1);
   $('distance').textContent='0 м';$('coins').textContent='0';$('power-status').textContent='';
@@ -1109,12 +1118,14 @@ $('best').textContent=best+' м';$('menu-best').textContent=best+' м';
 
 function animate() {
   requestAnimationFrame(animate);
+  if(document.hidden){clock.getDelta();return}
   const dt=Math.min(clock.getDelta(),.033),t=clock.elapsedTime;
   if(running) {
     elapsed+=dt;speed=Math.min(17+elapsed*.34,31);
     distance+=speed*dt*.72;
-    $('distance').textContent=Math.floor(distance)+' м';
-    $('progress').style.width=(distance%500)/5+'%';
+    const shownDistance=Math.floor(distance);
+    if(shownDistance!==lastShownDistance){$('distance').textContent=shownDistance+' м';lastShownDistance=shownDistance}
+    if((elapsed*10|0)!==lastProgressTick){$('progress').style.width=(distance%500)/5+'%';lastProgressTick=(elapsed*10|0)}
     lane=THREE.MathUtils.damp(lane, laneTarget, 14, dt);
     player.root.position.x=THREE.MathUtils.damp(player.root.position.x,lanes[laneTarget],14,dt);
     jumpV-=25*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;
@@ -1135,9 +1146,10 @@ function animate() {
     for(const g of segments) {
       g.position.z+=speed*dt;
       if(g.position.z>segmentLength) {
+        // Recycle the already-built segment. Rebuilding hundreds of meshes and
+        // buffers during a run caused periodic CPU/GPU stalls on mobile.
         const minZ=Math.min(...segments.map(s=>s.position.z));
         g.position.z=minZ-segmentLength;
-        buildSegment(g,Math.floor(Math.random()*8));
       }
     }
     spawnTimer-=dt;powerTimer-=dt;
@@ -1199,7 +1211,7 @@ function animate() {
 animate();
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(pixelRatio());
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.needsUpdate=true;
+  renderer.setPixelRatio(pixelRatio());renderer.setSize(innerWidth,innerHeight);
+  if(!mobile())sun.shadow.needsUpdate=true;
 });
+addEventListener('visibilitychange',()=>{if(!document.hidden)clock.getDelta()});
