@@ -79,10 +79,9 @@ const renderer = new THREE.WebGLRenderer({
   antialias: !mobile() && !lowPowerDevice(),
   powerPreference: 'high-performance'
 });
-const pixelRatio = () => Math.min(
-  devicePixelRatio || 1,
-  lowPowerDevice() ? 1 : mobile() ? 1.5 : 2
-);
+let adaptiveScale=1;
+const basePixelRatio=()=>Math.min(devicePixelRatio||1,lowPowerDevice()?0.95:mobile()?1.4:1.75);
+const pixelRatio=()=>basePixelRatio()*adaptiveScale;
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1442,9 +1441,7 @@ addEventListener('keydown',e=>{
 });
 $('best').textContent=best+' м';$('menu-best').textContent=best+' м';refreshWallet();
 
-let lastFrameTime=0,qualitySampleTime=0,qualityFrames=0,adaptiveScale=1;
-const basePixelRatio=()=>Math.min(devicePixelRatio||1,lowPowerDevice()?.95:mobile()?1.4:1.75);
-const pixelRatio=()=>basePixelRatio()*adaptiveScale;
+let lastFrameTime=0,qualitySampleTime=0,qualityFrames=0;
 function animate(now=0) {
   requestAnimationFrame(animate);
   if(document.hidden){clock.getDelta();lastFrameTime=0;return}
