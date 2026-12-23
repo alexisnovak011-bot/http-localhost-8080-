@@ -1683,16 +1683,57 @@ function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3),moving=false) 
     box(group,.045,1.65,.035,mats.black,-1.205,1.95,zz,false);
     box(group,.045,1.65,.035,mats.black,1.205,1.95,zz,false);
   }
+  // A second cab face is fitted to the approaching end so oncoming trains
+  // read correctly from a distance, rather than presenting a blank carriage wall.
+  box(group,1.78,.52,.09,mats.black,0,2.55,-7.045,false);
+  const approachGlass=box(group,1.48,.34,.035,mats.glass,0,2.58,-7.105,false);
+  approachGlass.castShadow=false;
+  box(group,.9,.13,.04,trim,0,3.12,-7.08,false);
+  for(const xx of [-.78,.78]) {
+    const lamp=new THREE.Mesh(new THREE.CircleGeometry(.12,16),mats.lamp);
+    lamp.position.set(xx,1.35,-7.105);lamp.rotation.y=Math.PI;group.add(lamp);
+    const lower=new THREE.Mesh(new THREE.CircleGeometry(.07,12),mats.yellow);
+    lower.position.set(xx,.95,-7.11);lower.rotation.y=Math.PI;group.add(lower);
+  }
+  const routeSign=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.3),graffitiMats[(variant+1)%3]);
+  routeSign.position.set(0,1.83,-7.105);routeSign.rotation.y=Math.PI;group.add(routeSign);
+  // Roof fan banks and protective grilles give the HVAC modules a functional silhouette.
+  const fanGeo=new THREE.CylinderGeometry(.19,.19,.045,12);
+  const fanMat=material(0x263640,.72,.28);
+  const fanHubMat=material(0xaab8bc,.34,.58);
+  for(const zz of [-3.05,-2.25,2.25,3.05]) {
+    const fan=new THREE.Mesh(fanGeo,fanMat);
+    fan.position.set(0,3.91,zz);group.add(fan);
+    const hub=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),fanHubMat);
+    hub.position.set(0,3.945,zz);group.add(hub);
+    for(let spoke=0;spoke<4;spoke++) {
+      const blade=box(group,.28,.025,.055,mats.steel,0,3.95,zz,false);
+      blade.rotation.y=spoke*Math.PI/4;
+    }
+  }
+  // Emergency access panels and recessed grab handles sit below the passenger artwork.
+  for(const side of [-1,1]) for(const zz of [-5.7,5.7]) {
+    box(group,.035,.42,.55,mats.oxidized,side*1.19,.62,zz,false);
+    box(group,.045,.055,.18,mats.yellow,side*1.215,.63,zz,false);
+    box(group,.035,.22,.035,mats.steel,side*1.22,.67,zz-.16,false);
+    box(group,.035,.22,.035,mats.steel,side*1.22,.67,zz+.16,false);
+  }
   // A subtle roof beacon and side marker lights make fast opposing traffic readable.
+  const beacons=[];
   if(moving) {
+    const beaconMat=material(0xff3d35,.28,.05,{emissive:0xff2118,emissiveIntensity:1.6});
     for(const side of [-1,1]) {
       const marker=new THREE.Mesh(new THREE.CircleGeometry(.075,10),mats.neon);
       marker.position.set(side*1.235,2.0,-6.25);marker.rotation.y=side*Math.PI/2;group.add(marker);
     }
+    for(const zz of [-5.7,5.7]) {
+      const beacon=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),beaconMat);
+      beacon.position.set(0,3.98,zz);group.add(beacon);beacons.push(beacon);
+    }
     box(group,1.35,.055,.12,mats.yellow,0,3.83,-5.7,false);
   }
   group.position.set(x,0,z);scene.add(group);
-  obstacles.push({mesh:group,type:'train',variant,lane:laneIndex,z,moving,wheels,roll:0,
+  obstacles.push({mesh:group,type:'train',variant,lane:laneIndex,z,moving,wheels,beacons,roll:0,
     speedFactor:moving?1.42+Math.random()*.22:1});
 }
 function addObstacle(type,laneIndex,z) {
