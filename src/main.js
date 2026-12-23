@@ -521,6 +521,23 @@ function addTrack(g, center) {
     }
     covers.instanceMatrix.needsUpdate=true;covers.castShadow=false;covers.receiveShadow=false;g.add(covers);
   }
+  // Paired trackside signal posts with stacked aspects and protective hoods.
+  for(const side of [-1,1]) {
+    const sx=center+side*2.02;
+    for(const z of [-17,17]) {
+      box(g,.13,2.65,.13,mats.steel,sx,1.34,z,false);
+      box(g,.48,.92,.3,mats.black,sx,2.65,z,false);
+      box(g,.54,.12,.36,mats.steel,sx,3.14,z,false);
+      for(let aspect=0;aspect<3;aspect++) {
+        const lampMat=aspect===0?mats.red:(aspect===1?mats.yellow:mats.lamp);
+        const lens=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),lampMat);
+        lens.position.set(sx,2.92-aspect*.28,z+.17);g.add(lens);
+        box(g,.28,.045,.12,mats.oxidized,sx,2.92-aspect*.28+.11,z+.18,false);
+      }
+      box(g,.72,.09,.46,mats.concrete,sx,3.18,z,false);
+      box(g,.12,.42,.12,mats.yellow,sx,3.42,z,false);
+    }
+  }
   // Compact trackside relay cabinets and amber maintenance markers at segment ends.
   for(const z of [-20.5,20.5]) {
     for(const side of [-1,1]) {
