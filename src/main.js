@@ -9,6 +9,8 @@ const store = {
 };
 
 const scene = new THREE.Scene();
+// Define device profile before creating the sky canvas, which reads it immediately.
+const mobile = () => innerWidth < 760;
 // Layered procedural atmosphere: a high-resolution equirectangular sky with
 // soft cloud banks, a warm sun halo and a cooler horizon for real depth.
 function createAtmosphericSky() {
@@ -60,7 +62,6 @@ const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, .1, 300
 camera.position.set(0, 5.0, 11.6);
 camera.lookAt(0, 1.25, -11.5);
 
-const mobile = () => innerWidth < 760;
 // Keep a conservative profile for genuinely weak phones; do not classify every modern
 // high-DPI phone as low-end solely because its display has a dense pixel grid.
 const lowPowerDevice = () => mobile() && (
