@@ -111,13 +111,54 @@ function addRock(x,z,s){
 for(let z=-280;z<105;z+=10){
  for(const side of [-1,1]){const x=side*(7+Math.random()*10);addTree(x,z+Math.random()*5,.8+Math.random()*.65);if(Math.random()<.5)addRock(side*(5.2+Math.random()*2),z+5,.35+Math.random()*.55);if(Math.random()<.68)addSnowMound(side*(5.5+Math.random()*2),z+7,.6+Math.random()*.9)}
 }
-for(let i=0;i<24;i++){
- const radius=8+Math.random()*14,height=14+Math.random()*17,x=(Math.random()-.5)*145,z=-80-Math.random()*145;
- const mountain=new THREE.Mesh(new THREE.ConeGeometry(radius,height,7),mat(i%2?0x91aeb2:0x78969f,.96));
- mountain.position.set(x,height*.43,z);mountain.rotation.y=Math.random()*2;mountain.receiveShadow=true;scene.add(mountain);
- const peak=new THREE.Mesh(new THREE.ConeGeometry(radius*.43,height*.56,7),mats.snow);peak.position.set(x,height*.43+height*.24,z);peak.rotation.y=mountain.rotation.y;scene.add(peak);
+function makeMountainGeometry(radius,height,seed){
+ const segments=32,rings=12,positions=[],indices=[],colors=[];
+ for(let ring=0;ring<=rings;ring++){
+  const t=ring/rings,profile=Math.pow(Math.sin(t*Math.PI*.5),.82)*(1-.18*t);
+  for(let seg=0;seg<=segments;seg++){
+   const a=seg/segments*Math.PI*2;
+   const noise=1+.12*Math.sin(a*5+seed)+.075*Math.sin(a*11+seed*2)+.035*Math.sin(a*19);
+   const r=radius*profile*noise;
+   const y=height*t*(.96+.035*Math.sin(a*4+seed));
+   positions.push(Math.cos(a)*r,y,Math.sin(a)*r);
+   const snowline=THREE.MathUtils.smoothstep(t,.61,.88);
+   const shade=.68+.24*Math.sin(a*7+seed)*Math.sin(t*18);
+   colors.push(shade*(1-snowline)+.88*snowline,shade*(1-snowline)+.94*snowline,shade*(1-snowline)+1*snowline);
+  }
+ }
+ for(let r=0;r<rings;r++)for(let s=0;s<segments;s++){const a=r*(segments+1)+s,b=a+segments+1;indices.push(a,b,a+1,b,b+1,a+1)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();return g;
+}
+const mountainMat=mats.rock.clone();mountainMat.vertexColors=true;mountainMat.roughness=.96;
+for(let i=0;i<20;i++){
+ const radius=12+Math.random()*18,height=20+Math.random()*32,x=(Math.random()-.5)*155,z=-82-Math.random()*165;
+ const mountain=new THREE.Mesh(makeMountainGeometry(radius,height,i*1.7),mountainMat);
+ mountain.position.set(x,-.2,z);mountain.rotation.y=Math.random()*2;mountain.receiveShadow=true;mountain.castShadow=true;scene.add(mountain);
+ scenery.push(mountain);
 }
 
+
+// Snowbound alpine cabins: textured timber walls, metal roofs, masonry chimneys and lit windows.
+function addAlpineCabin(side,z,scale=1){
+ const g=new THREE.Group(),w=6.2*scale,d=5.4*scale,h=3.5*scale;
+ const walls=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mats.bark);walls.position.y=h/2;walls.castShadow=true;walls.receiveShadow=true;g.add(walls);
+ const foundation=new THREE.Mesh(new THREE.BoxGeometry(w+.35,.42*scale,d+.35),mats.concrete);foundation.position.y=.2*scale;foundation.castShadow=true;g.add(foundation);
+ const roofMat=mats.metal,roofSnow=mats.snow;
+ for(const sign of [-1,1]){
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(w*.62,.18*scale,d*1.22),roofMat);panel.position.set(sign*w*.25,h+.88*scale,0);panel.rotation.z=sign*.55;panel.castShadow=true;panel.receiveShadow=true;g.add(panel);
+  const snowCap=new THREE.Mesh(new THREE.BoxGeometry(w*.6,.08*scale,d*1.18),roofSnow);snowCap.position.set(sign*w*.25,h+.99*scale,.02);snowCap.rotation.z=sign*.55;g.add(snowCap);
+ }
+ const chimney=new THREE.Mesh(new THREE.BoxGeometry(.7*scale,2.1*scale,.75*scale),mats.building);chimney.position.set(w*.27,h+1.25*scale,-d*.22);chimney.castShadow=true;g.add(chimney);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(.9*scale,2.05*scale,.12),mats.bark);door.position.set(-w*.24,1.22*scale,d/2+.07);g.add(door);
+ const frameMat=mat(0x302a25,.62),windowMat=new THREE.MeshStandardMaterial({color:0xffd49a,emissive:0xffa64c,emissiveIntensity:.85,roughness:.2});
+ for(const x of [-w*.28,w*.28]){
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(1.05*scale,1.12*scale,.16),frameMat);frame.position.set(x,2.1*scale,d/2+.09);g.add(frame);
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(.82*scale,.9*scale),windowMat);glass.position.set(x,2.1*scale,d/2+.18);g.add(glass);
+  const cross=new THREE.Mesh(new THREE.BoxGeometry(.055*scale,1.0*scale,.05),frameMat);cross.position.set(x,2.1*scale,d/2+.2);g.add(cross);
+ }
+ g.position.set(side*(22+Math.random()*10),0,z);g.rotation.y=side*.04;scene.add(g);scenery.push(g);
+}
+for(let z=-238;z<-28;z+=48)for(const side of [-1,1])if(Math.random()<.78)addAlpineCabin(side,z,.82+Math.random()*.32);
 
 const urbanMat=[mat(0x55575a,.88),mat(0x343b43,.82),mat(0x77716b,.9),mat(0x3c4b55,.7)];
 const sidewalkMat=mat(0x777a79,.92),curbMat=mat(0xb4a99a,.85);
