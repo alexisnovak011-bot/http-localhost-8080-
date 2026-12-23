@@ -5,7 +5,7 @@ html,body,#game{margin:0;width:100%;height:100%;overflow:hidden}
 body{touch-action:none;user-select:none;background:#071522}
 #game{position:fixed;inset:0;isolation:isolate}
 #world{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.hud{position:absolute;z-index:3;top:max(14px,env(safe-area-inset-top));left:clamp(10px,3vw,34px);right:clamp(10px,3vw,34px);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none;text-shadow:0 2px 12px #00101b}
+.hud{position:absolute;z-index:3;top:max(8px,env(safe-area-inset-top));left:clamp(10px,3vw,34px);right:clamp(10px,3vw,34px);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none;text-shadow:0 2px 12px #00101b;opacity:.82;transform:scale(.92);transform-origin:top right}
 .brand{font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(19px,3vw,29px);font-weight:900;letter-spacing:1.5px;line-height:.9;color:#fff}
 .brand b{color:#ffd34f}.brand small{display:block;font:800 9px Inter,sans-serif;letter-spacing:3.2px;color:#b9e8f4;margin-top:7px}
 .stats{display:flex;gap:7px}.stats>div{min-width:68px;padding:8px 10px;border:1px solid #ffffff35;border-radius:12px;background:linear-gradient(145deg,#102b3cdb,#071521c9);backdrop-filter:blur(10px);text-align:center;box-shadow:0 7px 22px #00101c55}
