@@ -996,26 +996,41 @@ function clearGroup(g) {
 }
 function addTracksideLighting(g,seed) {
   // Repeated modular streetlights frame the route and add a readable sense of scale.
+  // All repeated parts are instanced to keep the mobile draw-call count low.
   if(!addTracksideLighting.poleGeo) {
     addTracksideLighting.poleGeo=new THREE.CylinderGeometry(.075,.12,5.5,7);
     addTracksideLighting.armGeo=new THREE.BoxGeometry(1.25,.09,.11);
     addTracksideLighting.lampGeo=new THREE.SphereGeometry(.19,8,6);
-    sharedGeometries.add(addTracksideLighting.poleGeo);
-    sharedGeometries.add(addTracksideLighting.armGeo);
-    sharedGeometries.add(addTracksideLighting.lampGeo);
+    addTracksideLighting.housingGeo=new THREE.BoxGeometry(.62,.16,.34);
+    addTracksideLighting.panelGeo=new THREE.BoxGeometry(.46,.035,.23);
+    addTracksideLighting.rimGeo=new THREE.BoxGeometry(.72,.035,.42);
+    for(const key of ['poleGeo','armGeo','lampGeo','housingGeo','panelGeo','rimGeo'])
+      sharedGeometries.add(addTracksideLighting[key]);
+    addTracksideLighting.panelMat=new THREE.MeshStandardMaterial({
+      color:0xffe6ad,emissive:0xffbd67,emissiveIntensity:1.35,
+      roughness:.38,metalness:.08
+    });
   }
   const poles=new THREE.InstancedMesh(addTracksideLighting.poleGeo,mats.steel,8);
   const arms=new THREE.InstancedMesh(addTracksideLighting.armGeo,mats.steel,8);
   const lamps=new THREE.InstancedMesh(addTracksideLighting.lampGeo,mats.lamp,8);
+  const housings=new THREE.InstancedMesh(addTracksideLighting.housingGeo,mats.oxidized,8);
+  const rims=new THREE.InstancedMesh(addTracksideLighting.rimGeo,mats.steel,8);
+  const panels=new THREE.InstancedMesh(addTracksideLighting.panelGeo,addTracksideLighting.panelMat,8);
   const d=new THREE.Object3D();let n=0;
   for(const side of [-1,1]) for(const z of [-18,-6,6,18]) {
     const x=side*9.8;
     d.position.set(x,2.72,z);d.rotation.set(0,0,side*.025);d.scale.set(1,1,1);d.updateMatrix();poles.setMatrixAt(n,d.matrix);
     d.position.set(x-side*.68,5.38,z);d.rotation.set(0,0,side*.08);d.scale.set(1,1,1);d.updateMatrix();arms.setMatrixAt(n,d.matrix);
     d.position.set(x-side*1.32,5.28,z);d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();lamps.setMatrixAt(n,d.matrix);
+    d.position.set(x-side*1.32,5.18,z);d.rotation.set(0,0,side*.08);d.scale.set(1,1,1);d.updateMatrix();housings.setMatrixAt(n,d.matrix);
+    d.position.set(x-side*1.32,5.085,z);d.rotation.set(0,0,side*.08);d.scale.set(1,1,1);d.updateMatrix();rims.setMatrixAt(n,d.matrix);
+    d.position.set(x-side*1.32,5.055,z);d.rotation.set(0,0,side*.08);d.scale.set(1,1,1);d.updateMatrix();panels.setMatrixAt(n,d.matrix);
     n++;
   }
-  for(const m of [poles,arms,lamps]){m.instanceMatrix.needsUpdate=true;m.castShadow=false;m.receiveShadow=false;g.add(m)}
+  for(const m of [poles,arms,lamps,housings,rims,panels]) {
+    m.instanceMatrix.needsUpdate=true;m.castShadow=false;m.receiveShadow=false;g.add(m);
+  }
 }
 function buildSegment(g, seed) {
   clearGroup(g);
