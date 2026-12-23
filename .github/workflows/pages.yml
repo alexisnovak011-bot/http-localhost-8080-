@@ -29,8 +29,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Check JavaScript syntax
         run: node --check src/main.js
-      - name: Download free CC0 PBR texture sets (ambientCG)
-        continue-on-error: true
+      - name: Download and verify all CC0 PBR texture sets (ambientCG)
         run: |
           python3 - <<'PY'
           import concurrent.futures, io, os, time, urllib.request, zipfile
