@@ -556,6 +556,23 @@ function addTrack(g, center) {
       d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();covers.setMatrixAt(k,d.matrix);
     }
     covers.instanceMatrix.needsUpdate=true;covers.castShadow=false;covers.receiveShadow=false;g.add(covers);
+    // Small paired cover hinges and recessed locking bolts make the service trough readable up close.
+    const hingeGeo=cachedGeometry('cable-cover-hinge',()=>new THREE.BoxGeometry(.045,.065,.13));
+    const hinges=new THREE.InstancedMesh(hingeGeo,mats.steel,44);
+    const lockGeo=cachedGeometry('cable-cover-lock',()=>new THREE.CylinderGeometry(.026,.026,.025,8));
+    const locks=new THREE.InstancedMesh(lockGeo,mats.oxidized,44);
+    let hi=0,li=0;
+    for(let k=0;k<22;k++) {
+      const coverZ=-23+k*2.18;
+      for(const edge of [-1,1]) {
+        d.position.set(troughX+edge*.085,.292,coverZ-.22);
+        d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();hinges.setMatrixAt(hi++,d.matrix);
+        d.position.set(troughX+edge*.085,.296,coverZ+.22);
+        d.rotation.set(Math.PI/2,0,0);d.scale.set(1,1,1);d.updateMatrix();locks.setMatrixAt(li++,d.matrix);
+      }
+    }
+    hinges.instanceMatrix.needsUpdate=true;locks.instanceMatrix.needsUpdate=true;
+    hinges.castShadow=false;locks.castShadow=false;g.add(hinges,locks);
   }
   // Drainage channels outside the cable troughs, with repeated steel grates.
   for(const side of [-1,1]) {
