@@ -635,6 +635,13 @@ function addTrack(g, center) {
       box(g,.055,.34,.035,mats.yellow,cabinetX+side*.25,.45,z+.255,false);
       const marker=new THREE.Mesh(new THREE.SphereGeometry(.075,7,5),mats.lamp);
       marker.position.set(cabinetX,.86,z);g.add(marker);
+      // Front access door, paired hinges, latch and high-visibility electrical warning plate.
+      const face=z>0?1:-1;
+      box(g,.31,.43,.025,mats.blue,cabinetX,.44,z+face*.252,false);
+      for(const hy of [.28,.59]) box(g,.045,.075,.035,mats.steel,cabinetX-.17,hy,z+face*.274,false);
+      box(g,.035,.13,.035,mats.steel,cabinetX+.105,.44,z+face*.278,false);
+      box(g,.2,.11,.025,mats.yellow,cabinetX,.69,z+face*.274,false);
+      box(g,.055,.055,.03,mats.black,cabinetX,.69,z+face*.292,false);
     }
   }
 }
