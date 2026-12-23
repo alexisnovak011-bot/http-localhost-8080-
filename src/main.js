@@ -763,6 +763,22 @@ function addCity(g, seed) {
       for(const [mesh,count] of [[windows,n],[lights,ln],[verticalFrame,vn],[horizontalFrame,hn],[sills,sn],[airCons,an]]) {
         mesh.count=count;mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);
       }
+      // Recessed street entrance: framed glass door, transom, handle and a slim weather canopy.
+      const entryX=x+w*.34;
+      const entryY=1.28;
+      box(g,1.22,2.58,.16,mats.trim,entryX,entryY,z+6.105,false);
+      box(g,1.02,2.38,.075,mats.glass,entryX,entryY,z+6.205,false);
+      box(g,.055,2.28,.045,mats.steel,entryX-.31,entryY,z+6.25,false);
+      box(g,.055,2.28,.045,mats.steel,entryX+.31,entryY,z+6.25,false);
+      box(g,.035,.42,.045,mats.steel,entryX+.37,entryY,z+6.285,false);
+      box(g,1.38,.12,.72,mats.steel,entryX,2.68,z+6.42,false);
+      box(g,1.42,.07,.76,mats.trim,entryX,2.75,z+6.42,false);
+      for(const lampX of [-.48,.48]) {
+        const entryLamp=new THREE.Mesh(new THREE.SphereGeometry(.055,7,5),mats.lamp);
+        entryLamp.position.set(entryX+lampX,2.83,z+6.48);g.add(entryLamp);
+      }
+      box(g,1.18,.34,.09,mats.blue,entryX,3.05,z+6.115,false);
+      box(g,.82,.035,.025,mats.yellow,entryX,3.05,z+6.17,false);
       // Continuous stone string-courses and roof coping break up the flat wall planes.
       for(let floor=4.05;floor<h-1;floor+=4.7) {
         box(g,w+.12,.13,.22,mats.concrete,x,floor,z+5.98,false);
