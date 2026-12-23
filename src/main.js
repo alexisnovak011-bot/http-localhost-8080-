@@ -583,99 +583,6 @@ function addTrack(g, center) {
   }
   jointPlates.instanceMatrix.needsUpdate=true;jointBolts.instanceMatrix.needsUpdate=true;
   jointPlates.castShadow=false;jointBolts.castShadow=false;g.add(jointPlates,jointBolts);
-  // Low cable troughs run just outside each rail, with removable service covers.
-  for(const side of [-1,1]) {
-    const troughX=center+side*1.27;
-    box(g,.22,.2,48,mats.oxidized,troughX,.105,0,false);
-    box(g,.27,.055,48,mats.steel,troughX,.235,0,false);
-    const coverGeo=cachedGeometry('track-cable-cover',()=>new THREE.BoxGeometry(.23,.035,.72));
-    const covers=new THREE.InstancedMesh(coverGeo,mats.concrete,22);
-    for(let k=0;k<22;k++) {
-      d.position.set(troughX,.272,-23+k*2.18);
-      d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();covers.setMatrixAt(k,d.matrix);
-    }
-    covers.instanceMatrix.needsUpdate=true;covers.castShadow=false;covers.receiveShadow=false;g.add(covers);
-    // Small paired cover hinges and recessed locking bolts make the service trough readable up close.
-    const hingeGeo=cachedGeometry('cable-cover-hinge',()=>new THREE.BoxGeometry(.045,.065,.13));
-    const hinges=new THREE.InstancedMesh(hingeGeo,mats.steel,44);
-    const lockGeo=cachedGeometry('cable-cover-lock',()=>new THREE.CylinderGeometry(.026,.026,.025,8));
-    const locks=new THREE.InstancedMesh(lockGeo,mats.oxidized,44);
-    let hi=0,li=0;
-    for(let k=0;k<22;k++) {
-      const coverZ=-23+k*2.18;
-      for(const edge of [-1,1]) {
-        d.position.set(troughX+edge*.085,.292,coverZ-.22);
-        d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();hinges.setMatrixAt(hi++,d.matrix);
-        d.position.set(troughX+edge*.085,.296,coverZ+.22);
-        d.rotation.set(Math.PI/2,0,0);d.scale.set(1,1,1);d.updateMatrix();locks.setMatrixAt(li++,d.matrix);
-      }
-    }
-    hinges.instanceMatrix.needsUpdate=true;locks.instanceMatrix.needsUpdate=true;
-    hinges.castShadow=false;locks.castShadow=false;g.add(hinges,locks);
-  }
-  // Drainage channels outside the cable troughs, with repeated steel grates.
-  for(const side of [-1,1]) {
-    const drainX=center+side*1.62;
-    box(g,.16,.13,48,mats.concreteAltA,drainX,.065,0,false);
-    box(g,.2,.035,48,mats.black,drainX,.145,0,false);
-    const grateGeo=cachedGeometry('track-drain-grate',()=>new THREE.BoxGeometry(.24,.045,.16));
-    const grates=new THREE.InstancedMesh(grateGeo,mats.steel,30);
-    for(let n=0;n<30;n++) {
-      d.position.set(drainX,.18,-23.2+n*1.6);
-      d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();grates.setMatrixAt(n,d.matrix);
-    }
-    grates.instanceMatrix.needsUpdate=true;grates.castShadow=false;grates.receiveShadow=false;g.add(grates);
-    const drainRibGeo=cachedGeometry('track-drain-rib',()=>new THREE.BoxGeometry(.035,.055,.12));
-    const ribs=new THREE.InstancedMesh(drainRibGeo,mats.oxidized,60);
-    for(let n=0;n<30;n++) for(const across of [-.075,.075]) {
-      d.position.set(drainX+across,.205,-23.2+n*1.6);
-      d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();ribs.setMatrixAt(n*2+(across>0?1:0),d.matrix);
-    }
-    ribs.instanceMatrix.needsUpdate=true;ribs.castShadow=false;g.add(ribs);
-    // Alternating reflective markers identify the drainage edge in low light.
-    const markerGeo=cachedGeometry('drain-edge-reflector',()=>new THREE.BoxGeometry(.045,.16,.34));
-    const reflectors=new THREE.InstancedMesh(markerGeo,mats.yellow,15);
-    for(let n=0;n<15;n++) {
-      d.position.set(drainX+side*.135,.245,-22.4+n*3.2);
-      d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();reflectors.setMatrixAt(n,d.matrix);
-    }
-    reflectors.instanceMatrix.needsUpdate=true;reflectors.castShadow=false;reflectors.receiveShadow=false;g.add(reflectors);
-    const boltGeo=cachedGeometry('drain-grate-bolt',()=>new THREE.CylinderGeometry(.025,.025,.025,8));
-    const grateBolts=new THREE.InstancedMesh(boltGeo,mats.steel,60);
-    for(let n=0;n<30;n++) for(const across of [-.085,.085]) {
-      d.position.set(drainX+across,.207,-23.2+n*1.6);
-      d.rotation.set(Math.PI/2,0,0);d.scale.set(1,1,1);d.updateMatrix();grateBolts.setMatrixAt(n*2+(across>0?1:0),d.matrix);
-    }
-    grateBolts.instanceMatrix.needsUpdate=true;grateBolts.castShadow=false;g.add(grateBolts);
-  }
-  // Low segmented concrete shoulders protect the track bed and frame the drainage runs.
-  for(const side of [-1,1]) {
-    const shoulderX=center+side*1.94;
-    box(g,.16,.18,48,mats.concreteAltA,shoulderX,.09,0,false);
-    const seamGeo=cachedGeometry('track-shoulder-seam',()=>new THREE.BoxGeometry(.17,.19,.035));
-    const seams=new THREE.InstancedMesh(seamGeo,mats.black,20);
-    const studGeo=cachedGeometry('track-shoulder-stud',()=>new THREE.BoxGeometry(.07,.035,.12));
-    const studs=new THREE.InstancedMesh(studGeo,mats.yellow,20);
-    for(let n=0;n<20;n++) {
-      const z=-22.8+n*2.4;
-      d.position.set(shoulderX,.09,z);
-      d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();seams.setMatrixAt(n,d.matrix);
-      d.position.set(shoulderX+side*.085,.195,z+1.12);
-      d.updateMatrix();studs.setMatrixAt(n,d.matrix);
-    }
-    seams.instanceMatrix.needsUpdate=true;studs.instanceMatrix.needsUpdate=true;
-    seams.castShadow=false;studs.castShadow=false;g.add(seams,studs);
-  }
-  // Trackside relay cabinets removed: keep the corridor clear of repeated electrical boxes.
-}
-function addStreetFurniture(g, side, z) {
-  const x = side * 5.35;
-  const column = box(g,.55,5.6,.65,mats.concrete,x,2.8,z);
-  column.castShadow = true;
-  box(g,1.05,.18,1.1,mats.steel,x,5.55,z);
-  const lamp = new THREE.Mesh(new THREE.BoxGeometry(.8,.08,.28),mats.lamp);
-  lamp.position.set(x,5.4,z); g.add(lamp);
-  box(g,.12,1.6,.12,mats.steel,side*4.55,1.1,z+4);
 }
 function addTunnel(g, seed) {
   // Bright, elevated station tunnel: keep the roof out of the camera's
@@ -714,7 +621,6 @@ function addStation(g, seed) {
     for(let z=-22;z<=22;z+=2.4) {
       box(g,.16,.025,.92,mats.yellow,side*4.52,.47,z,false);
     }
-    for(let z=-18;z<=18;z+=12) addStreetFurniture(g,side,z);
     box(g,.18,1.25,8,mats.steel,side*6.25,1.3,0);
     const ad = new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.25),graffitiMats[seed%3]);
     ad.position.set(side*6.13,3.15,-7); ad.rotation.y=side<0?Math.PI/2:-Math.PI/2; g.add(ad);
@@ -1407,50 +1313,9 @@ function clearGroup(g) {
   });
   while(g.children.length) g.remove(g.children[0]);
 }
-function addTracksideLighting(g,seed) {
-  // Repeated modular streetlights frame the route and add a readable sense of scale.
-  // All repeated parts are instanced to keep the mobile draw-call count low.
-  if(!addTracksideLighting.poleGeo) {
-    addTracksideLighting.poleGeo=new THREE.CylinderGeometry(.075,.12,5.5,7);
-    addTracksideLighting.armGeo=new THREE.BoxGeometry(1.25,.09,.11);
-    addTracksideLighting.lampGeo=new THREE.SphereGeometry(.19,8,6);
-    addTracksideLighting.housingGeo=new THREE.BoxGeometry(.62,.16,.34);
-    addTracksideLighting.panelGeo=new THREE.BoxGeometry(.46,.035,.23);
-    addTracksideLighting.rimGeo=new THREE.BoxGeometry(.72,.035,.42);
-    for(const key of ['poleGeo','armGeo','lampGeo','housingGeo','panelGeo','rimGeo'])
-      sharedGeometries.add(addTracksideLighting[key]);
-    addTracksideLighting.panelMat=new THREE.MeshStandardMaterial({
-      color:0xffe6ad,emissive:0xffbd67,emissiveIntensity:1.35,
-      roughness:.38,metalness:.08
-    });
-  }
-  const lightZ=mobile()?[-12,12]:[-18,-6,6,18];
-  const lightCount=lightZ.length*2;
-  const poles=new THREE.InstancedMesh(addTracksideLighting.poleGeo,mats.steel,lightCount);
-  const arms=new THREE.InstancedMesh(addTracksideLighting.armGeo,mats.steel,lightCount);
-  const lamps=new THREE.InstancedMesh(addTracksideLighting.lampGeo,mats.lamp,lightCount);
-  const housings=new THREE.InstancedMesh(addTracksideLighting.housingGeo,mats.oxidized,lightCount);
-  const rims=new THREE.InstancedMesh(addTracksideLighting.rimGeo,mats.steel,lightCount);
-  const panels=new THREE.InstancedMesh(addTracksideLighting.panelGeo,addTracksideLighting.panelMat,lightCount);
-  const d=new THREE.Object3D();let n=0;
-  for(const side of [-1,1]) for(const z of lightZ) {
-    const x=side*9.8;
-    d.position.set(x,2.72,z);d.rotation.set(0,0,side*.025);d.scale.set(1,1,1);d.updateMatrix();poles.setMatrixAt(n,d.matrix);
-    d.position.set(x-side*.68,5.38,z);d.rotation.set(0,0,side*.08);d.scale.set(1,1,1);d.updateMatrix();arms.setMatrixAt(n,d.matrix);
-    d.position.set(x-side*1.32,5.28,z);d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();lamps.setMatrixAt(n,d.matrix);
-    d.position.set(x-side*1.32,5.18,z);d.rotation.set(0,0,side*.08);d.scale.set(1,1,1);d.updateMatrix();housings.setMatrixAt(n,d.matrix);
-    d.position.set(x-side*1.32,5.085,z);d.rotation.set(0,0,side*.08);d.scale.set(1,1,1);d.updateMatrix();rims.setMatrixAt(n,d.matrix);
-    d.position.set(x-side*1.32,5.055,z);d.rotation.set(0,0,side*.08);d.scale.set(1,1,1);d.updateMatrix();panels.setMatrixAt(n,d.matrix);
-    n++;
-  }
-  for(const m of [poles,arms,lamps,housings,rims,panels]) {
-    m.instanceMatrix.needsUpdate=true;m.castShadow=false;m.receiveShadow=false;g.add(m);
-  }
-}
 function buildSegment(g, seed) {
   clearGroup(g);
   plane(g,18,48,mats.asphalt,0,-.22,0,true);
-  addTracksideLighting(g,seed);
   for(const center of lanes) addTrack(g,center);
   addDistantBackdrop(g,seed);
   const kind = seed % 8;
