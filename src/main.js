@@ -801,6 +801,25 @@ function addCity(g, seed) {
         tank.position.set(x-w*.27,h+.72,z-2.8);g.add(tank);
         box(g,.42,.18,.42,mats.steel,x+w*.28,h+.48,z-2.6,false);
       }
+      // Rooftop plant: paired HVAC cabinets, service grilles and exhaust stacks.
+      // These silhouettes add depth to the skyline without touching the train corridor.
+      for(const unitSide of [-1,1]) {
+        const ux=x+unitSide*1.55, uz=z-1.1;
+        box(g,1.05,.62,1.65,mats.facadeStone,ux,h+.55,uz,false);
+        box(g,1.12,.09,1.72,mats.steel,ux,h+.89,uz,false);
+        for(let fin=-2;fin<=2;fin++) {
+          box(g,.045,.36,.95,mats.oxidized,ux+fin*.17,h+.56,uz+.03,false);
+        }
+        const fan=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.07,12),mats.steel);
+        fan.position.set(ux,h+.96,uz);g.add(fan);
+        const cap=new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,.62,10),mats.oxidized);
+        cap.position.set(ux+unitSide*.42,h+1.18,uz+1.05);g.add(cap);
+      }
+      // A restrained rooftop antenna and warning beacon vary the roofline.
+      box(g,.055,1.45,.055,mats.steel,x-w*.34,h+.92,z-4.1,false);
+      box(g,.42,.07,.07,mats.yellow,x-w*.34,h+1.45,z-4.1,false);
+      const beacon=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),mats.lamp);
+      beacon.position.set(x-w*.34,h+1.7,z-4.1);g.add(beacon);
     }
     // Street-level trees, planters and warm street lamps.
     for(let z=-17;z<=17;z+=17) {
