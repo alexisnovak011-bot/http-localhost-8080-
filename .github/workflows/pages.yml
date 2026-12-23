@@ -78,9 +78,8 @@ jobs:
                       failures.append(message)
                       print(f"::warning::{message}")
           if failures:
-              print("Some PBR files were unavailable. The game will use its procedural fallback for those materials.")
-          else:
-              print("All requested PBR texture sets are ready.")
+              raise SystemExit("PBR asset verification failed; refusing to publish an incomplete visual build: " + "; ".join(failures))
+          print(f"Verified {len(assets)} complete CC0 PBR sets (Color, NormalGL, Roughness).")
           PY
       - name: Build
         run: npm run build
