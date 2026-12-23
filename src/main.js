@@ -1078,8 +1078,8 @@ const player=addRunner();
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(.72,24),new THREE.MeshBasicMaterial({color:0x06121b,transparent:true,opacity:.27}));
 shadow.rotation.x=-Math.PI/2; shadow.position.set(0,.015,2.5); scene.add(shadow);
 
-function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3)) {
-  const group=new THREE.Group(), x=lanes[laneIndex];
+function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3),moving=false) {
+  const group=new THREE.Group(), x=lanes[laneIndex], wheels=[];
   const livery=[mats.train,mats.red,mats.green][variant%3];
   const trim=[mats.blue,mats.yellow,mats.white][variant%3];
   const body=box(group,2.35,3.25,14,livery,0,1.9,0);
@@ -1116,7 +1116,7 @@ function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3)) {
   for(const zz of [-4.7,4.7]) {
     for(const side of [-1,1]) {
       const wheel=new THREE.Mesh(wheelGeo,mats.rubber);
-      wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.08,.43,zz);wheel.castShadow=true;group.add(wheel);
+      wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.08,.43,zz);wheel.castShadow=true;group.add(wheel);wheels.push(wheel);
     }
     box(group,1.45,.22,.85,mats.black,0,.62,zz);
   }
@@ -1145,11 +1145,20 @@ function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3)) {
     box(group,.045,1.65,.035,mats.black,-1.205,1.95,zz,false);
     box(group,.045,1.65,.035,mats.black,1.205,1.95,zz,false);
   }
+  // A subtle roof beacon and side marker lights make fast opposing traffic readable.
+  if(moving) {
+    for(const side of [-1,1]) {
+      const marker=new THREE.Mesh(new THREE.CircleGeometry(.075,10),mats.neon);
+      marker.position.set(side*1.235,2.0,-6.25);marker.rotation.y=side*Math.PI/2;group.add(marker);
+    }
+    box(group,1.35,.055,.12,mats.yellow,0,3.83,-5.7,false);
+  }
   group.position.set(x,0,z);scene.add(group);
-  obstacles.push({mesh:group,type:'train',variant,lane:laneIndex,z});
+  obstacles.push({mesh:group,type:'train',variant,lane:laneIndex,z,moving,wheels,roll:0,
+    speedFactor:moving?1.42+Math.random()*.22:1});
 }
 function addObstacle(type,laneIndex,z) {
-  if(type==='train') return addTrain(laneIndex,z);
+  if(type==='train') return addTrain(laneIndex,z,Math.floor(Math.random()*3),Math.random()<.46);
   const group=new THREE.Group(),x=lanes[laneIndex];
   if(type==='barrier') {
     box(group,1.8,.95,.32,mats.yellow,0,.5,0);
@@ -1467,7 +1476,12 @@ function animate() {
     }
     if(powerTimer<=0){spawnPower(-88);powerTimer=15+Math.random()*10}
     for(let i=obstacles.length-1;i>=0;i--) {
-      const o=obstacles[i];o.mesh.position.z+=speed*dt;o.z=o.mesh.position.z;
+      const o=obstacles[i];
+      o.mesh.position.z+=speed*(o.speedFactor||1)*dt;o.z=o.mesh.position.z;
+      if(o.moving) {
+        o.roll+=speed*(o.speedFactor||1)*dt*.95;
+        for(const wheel of o.wheels) wheel.rotation.x=o.roll;
+      }
       if(o.mesh.position.z>17){removeMesh(o.mesh);obstacles.splice(i,1);continue}
       const same=Math.abs(player.root.position.x-lanes[o.lane])<1.05;
       const dz=Math.abs(o.mesh.position.z-player.root.position.z);
