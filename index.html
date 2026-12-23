@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#07111b">
-  <meta name="build-version" content="winter-pbr-20261223-2">
+  <meta name="build-version" content="subway-world-20261223-1">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <meta name="description" content="Obstacle Rush 3D — зимний 3D раннер с обновлённым окружением, PBR-материалами и заснеженными горами.">
+  <meta name="description" content="Obstacle Rush 3D — яркий трёхполосный 3D раннер с поездами, тоннелями, монетами и бесконечной генерацией мира.">
   <title>Obstacle Rush 3D</title>
 </head>
 <body>
   <main id="game">
     <canvas id="world"></canvas>
     <header class="hud">
-      <div class="brand">OBSTACLE <b>RUSH 3D</b><small>ENDLESS RUN</small></div>
+      <div class="brand">SUBWAY <b>RUSH 3D</b><small>ENDLESS RUNNER</small></div>
       <div class="stats">
         <div><small>ДИСТАНЦИЯ</small><strong id="distance">0 м</strong></div>
         <div><small>РЕКОРД</small><strong id="best">0 м</strong></div>
@@ -26,15 +26,15 @@
     <div class="progress"><i id="progress"></i></div>
     <section id="overlay" class="overlay">
       <div class="panel">
-        <div class="eyebrow">3D ENDLESS RUNNER</div>
-        <h1>OBSTACLE<br><span>RUSH 3D</span></h1>
-        <p id="intro">Уходи от поездов, перепрыгивай барьеры, скользи под балками, собирай монеты и бонусы!</p>
+        <div class="eyebrow">CITY ENDLESS RUNNER</div>
+        <h1>SUBWAY<br><span>RUSH 3D</span></h1>
+        <p id="intro">Ускоряйся по трём путям! Уворачивайся от поездов, перепрыгивай барьеры, скользи под балками и собирай монеты.</p>
         <div class="record-line">ЛУЧШИЙ РЕЗУЛЬТАТ <b id="menu-best">0 м</b></div>
         <button id="play">НАЧАТЬ ЗАБЕГ <span>→</span></button>
-        <small class="controls-hint">СВАЙП ВЛЕВО / ВПРАВО — ПОЛОСА<br>СВАЙП ВВЕРХ — ПРЫЖОК · ВНИЗ — ПОДКАТ<br>СОБИРАЙ МАГНИТЫ И ЩИТЫ</small>
+        <small class="controls-hint">СВАЙП ВЛЕВО / ВПРАВО — СМЕНА ПУТИ<br>СВАЙП ВВЕРХ — ПРЫЖОК · ВНИЗ — ПОДКАТ<br>СОБИРАЙ МОНЕТЫ, МАГНИТЫ И ЩИТЫ</small>
       </div>
     </section>
-    <div class="touch-hint" id="touch-hint">← → ПОЛОСА · ↑ ПРЫЖОК · ↓ ПОДКАТ</div>
+    <div class="touch-hint" id="touch-hint">← → СМЕНА ПУТИ · ↑ ПРЫЖОК · ↓ ПОДКАТ</div>
     <div class="flash" id="flash"></div>
   </main>
   <script type="module" src="/src/main.js"></script>
