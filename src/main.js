@@ -604,6 +604,70 @@ function addElevated(g, seed) {
     box(g,.12,1.5,.12,mats.yellow,x,5.6,18,false);
   }
 }
+// Continuous distant world backdrop: layered rolling terrain, tree lines and
+// a varied skyline. It is built per recycled segment, so the horizon never ends
+// in an empty void and scenery scrolls with the playable world.
+function addDistantBackdrop(g, seed) {
+  let state=(seed*747796405+2891336453)>>>0;
+  const rnd=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+  const hillMats=[
+    new THREE.MeshStandardMaterial({color:0x617b70,roughness:1,flatShading:true}),
+    new THREE.MeshStandardMaterial({color:0x718477,roughness:1,flatShading:true})
+  ];
+  for(const side of [-1,1]) {
+    const positions=[],indices=[],nx=18,nz=18;
+    for(let iz=0;iz<=nz;iz++) for(let ix=0;ix<=nx;ix++) {
+      const u=ix/nx,v=iz/nz;
+      const x=side*(29+u*43),z=-24+v*48;
+      const ridge=2.2+Math.sin(u*5.4+seed*.7)*2.1+Math.sin(v*8.2+seed)*1.05+
+        Math.sin((u+v)*13+seed*.3)*.48;
+      positions.push(x,-.35+Math.max(0,ridge)*Math.sin(u*Math.PI*.82),z);
+    }
+    for(let iz=0;iz<nz;iz++) for(let ix=0;ix<nx;ix++) {
+      const a=iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;
+      indices.push(a,c,b,b,c,d);
+    }
+    const hillGeo=new THREE.BufferGeometry();
+    hillGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    hillGeo.setIndex(indices);hillGeo.computeVertexNormals();
+    const hill=new THREE.Mesh(hillGeo,hillMats[(seed+side+2)&1]);
+    hill.receiveShadow=false;hill.castShadow=false;g.add(hill);
+
+    // Distant low-rise blocks and occasional towers create a readable city edge.
+    const buildingGeo=new THREE.BoxGeometry(1,1,1);
+    const buildingMats=[
+      new THREE.MeshStandardMaterial({color:0x75858a,roughness:.94}),
+      new THREE.MeshStandardMaterial({color:0x8c9189,roughness:.96}),
+      new THREE.MeshStandardMaterial({color:0x596d72,roughness:.92})
+    ];
+    for(let layer=0;layer<3;layer++) {
+      const count=layer===0?13:layer===1?9:5;
+      const mesh=new THREE.InstancedMesh(buildingGeo,buildingMats[layer],count);
+      const d=new THREE.Object3D();
+      for(let i=0;i<count;i++) {
+        const h=layer===2?13+rnd()*19:layer===1?7+rnd()*12:4+rnd()*8;
+        const x=side*(layer===0?14+rnd()*12:layer===1?25+rnd()*13:38+rnd()*13);
+        const z=-24+rnd()*48;
+        d.position.set(x,h*.5-.25,z);
+        d.scale.set((layer===2?3.5:4.5)+rnd()*4,h,4+rnd()*7);
+        d.rotation.y=(rnd()-.5)*.12;d.updateMatrix();mesh.setMatrixAt(i,d.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;g.add(mesh);
+    }
+
+    // Distant conifer silhouettes break the skyline and connect the city to parks.
+    const treeGeo=new THREE.ConeGeometry(1,1,7,1);
+    const treeMat=new THREE.MeshStandardMaterial({color:0x435f50,roughness:1,flatShading:true});
+    const treeLine=new THREE.InstancedMesh(treeGeo,treeMat,15);
+    const d=new THREE.Object3D();
+    for(let i=0;i<15;i++) {
+      const x=side*(20+rnd()*27),z=-24+rnd()*48,h=3.5+rnd()*5.5;
+      d.position.set(x,h*.48-.2,z);d.scale.set(.9+rnd()*.7,h,.9+rnd()*.7);
+      d.rotation.y=rnd()*Math.PI;d.updateMatrix();treeLine.setMatrixAt(i,d.matrix);
+    }
+    treeLine.instanceMatrix.needsUpdate=true;treeLine.castShadow=false;treeLine.receiveShadow=false;g.add(treeLine);
+  }
+}
 function clearGroup(g) {
   g.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); });
   while(g.children.length) g.remove(g.children[0]);
@@ -612,6 +676,7 @@ function buildSegment(g, seed) {
   clearGroup(g);
   plane(g,18,48,mats.asphalt,0,-.22,0,true);
   for(const center of lanes) addTrack(g,center);
+  addDistantBackdrop(g,seed);
   const kind = seed % 8;
   if(kind===0) addStation(g,seed);
   else if(kind===1) addTunnel(g,seed);
