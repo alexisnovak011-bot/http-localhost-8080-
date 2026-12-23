@@ -24,7 +24,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: public/textures
-          key: ambientcg-pbr-1k-v1-${{ runner.os }}
+          key: ambientcg-pbr-1k-v2-${{ runner.os }}
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Check JavaScript syntax
@@ -34,7 +34,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import concurrent.futures, io, os, time, urllib.request, zipfile
-          assets = ["Asphalt001", "Concrete049", "Concrete031", "Bricks113A", "Wood099", "Metal064", "MetalPlates001", "TactilePaving004", "Ground107", "Tiles142", "Concrete047A", "Metal024", "Metal063", "PaintedMetal006", "Wood051", "Bark014", "Grass001", "Rock064"]
+          assets = ["Asphalt001", "Concrete049", "Concrete031", "Bricks113A", "Wood099", "Metal064", "MetalPlates001", "TactilePaving004", "Ground107", "Tiles142", "Concrete047A", "Metal024", "Metal063", "PaintedMetal006", "Wood051", "Bark014", "Grass001", "Rock064", "Foliage001", "Foliage002", "Leaf001", "ScatteredLeaves001", "Plastic006", "Plaster006", "Fabric001"]
           required = {"Color", "NormalGL", "Roughness"}
           output = "public/textures"
           os.makedirs(output, exist_ok=True)
