@@ -1115,11 +1115,28 @@ const player=addRunner();
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(.72,24),new THREE.MeshBasicMaterial({color:0x06121b,transparent:true,opacity:.27}));
 shadow.rotation.x=-Math.PI/2; shadow.position.set(0,.015,2.5); scene.add(shadow);
 
+// Photo-inspired passenger-car side skin. The existing train geometry, wheels and movement stay intact.
+const trainSkinTexture = loader.load(textureRoot + 'train-passenger-side.svg');
+trainSkinTexture.colorSpace = THREE.SRGBColorSpace;
+trainSkinTexture.anisotropy = textureAnisotropy;
+trainSkinTexture.generateMipmaps = true;
+trainSkinTexture.minFilter = THREE.LinearMipmapLinearFilter;
+trainSkinTexture.magFilter = THREE.LinearFilter;
+const trainSkinSideMaterial = new THREE.MeshStandardMaterial({
+  map: trainSkinTexture, color: 0xffffff, roughness: .42, metalness: .48
+});
+
 function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3),moving=false) {
   const group=new THREE.Group(), x=lanes[laneIndex], wheels=[];
   const livery=[mats.train,mats.red,mats.green][variant%3];
   const trim=[mats.blue,mats.yellow,mats.white][variant%3];
   const body=box(group,2.35,3.25,14,livery,0,1.9,0);
+  // BoxGeometry material slots: +X/-X are the long side elevations, +Y roof,
+  // -Y underside, +Z/-Z end faces. The photo-style skin is only applied to sides.
+  body.material = [
+    trainSkinSideMaterial, trainSkinSideMaterial,
+    mats.steel, mats.under, livery, livery
+  ];
   box(group,2.42,.16,14,mats.steel,0,3.55,0);
   box(group,2.39,.22,14,trim,0,.42,0);
   // Distinct silhouettes: metro, freight service and express commuter.
@@ -1139,13 +1156,8 @@ function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3),moving=false) 
     box(group,1.7,.1,12.8,mats.blue,0,3.7,0,false);
   }
   for(let side of [-1,1]) {
-    for(let zz=-5.2;zz<=5.2;zz+=2.6) {
-      box(group,.035,1.1,.045,mats.steel,side*1.19,2.45,zz);
-      box(group,.06,.12,1.65,mats.black,side*1.205,2.45,zz);
-      const windowMesh=box(group,.035,.92,1.72,mats.glass,side*1.205,2.47,zz,false);
-      windowMesh.castShadow=false;
-    }
-    box(group,.12,.22,13.2,mats.blue,side*1.21,1.35,0);
+    // The side skin already contains the window glazing, red livery and door artwork.
+    // Keep only small physical end bumpers here so the photo texture stays unobstructed.
     for(const zz of [-5.4,5.4]) box(group,.14,.48,.5,mats.rubber,side*.9,.38,zz);
   }
   // Bogies, wheel sets and roof ventilation give each carriage a stronger silhouette.
