@@ -609,6 +609,24 @@ function addTrack(g, center) {
     }
     grateBolts.instanceMatrix.needsUpdate=true;grateBolts.castShadow=false;g.add(grateBolts);
   }
+  // Low segmented concrete shoulders protect the track bed and frame the drainage runs.
+  for(const side of [-1,1]) {
+    const shoulderX=center+side*1.94;
+    box(g,.16,.18,48,mats.concreteAltA,shoulderX,.09,0,false);
+    const seamGeo=cachedGeometry('track-shoulder-seam',()=>new THREE.BoxGeometry(.17,.19,.035));
+    const seams=new THREE.InstancedMesh(seamGeo,mats.black,20);
+    const studGeo=cachedGeometry('track-shoulder-stud',()=>new THREE.BoxGeometry(.07,.035,.12));
+    const studs=new THREE.InstancedMesh(studGeo,mats.yellow,20);
+    for(let n=0;n<20;n++) {
+      const z=-22.8+n*2.4;
+      d.position.set(shoulderX,.09,z);
+      d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();seams.setMatrixAt(n,d.matrix);
+      d.position.set(shoulderX+side*.085,.195,z+1.12);
+      d.updateMatrix();studs.setMatrixAt(n,d.matrix);
+    }
+    seams.instanceMatrix.needsUpdate=true;studs.instanceMatrix.needsUpdate=true;
+    seams.castShadow=false;studs.castShadow=false;g.add(seams,studs);
+  }
   // Paired trackside signal posts with stacked aspects and protective hoods.
   for(const side of [-1,1]) {
     const sx=center+side*2.02;
