@@ -22,6 +22,18 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Download CC0 asphalt PBR textures
+        run: |
+          set -euo pipefail
+          mkdir -p public/assets /tmp/asphalt
+          curl -L --fail --retry 3 'https://ambientcg.com/get?file=Asphalt016_1K-JPG.zip' -o /tmp/asphalt/asphalt.zip
+          unzip -q /tmp/asphalt/asphalt.zip -d /tmp/asphalt
+          find /tmp/asphalt -type f -name '*_Color.jpg' -print -quit | xargs -r -I{} cp '{}' public/assets/asphalt-color.jpg
+          find /tmp/asphalt -type f -name '*_NormalGL.jpg' -print -quit | xargs -r -I{} cp '{}' public/assets/asphalt-normal.jpg
+          find /tmp/asphalt -type f -name '*_Roughness.jpg' -print -quit | xargs -r -I{} cp '{}' public/assets/asphalt-roughness.jpg
+          test -s public/assets/asphalt-color.jpg
+          test -s public/assets/asphalt-normal.jpg
+          test -s public/assets/asphalt-roughness.jpg
       - name: Build
         run: npm run build
       - name: Upload Pages artifact
