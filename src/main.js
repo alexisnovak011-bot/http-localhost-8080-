@@ -119,6 +119,8 @@ const mats = {
   paving: material(0xaaa79d,.88), facadeStone: material(0x9b9890,.9),
   rust: material(0x72503b,.78,.62), oxidized: material(0x46545a,.72,.68),
   paintedMetal: material(0x416b5a,.48,.52),
+  distantGround: material(0xffffff,.98), forestFloor: material(0xffffff,.98),
+  dirt: material(0xffffff,.98), soil: material(0xffffff,.98),
   facadeA: material(0x9b8774,.88), facadeB: material(0x647987,.86), facadeC: material(0xb3a38c,.9),
   trim: material(0x343d43,.62,.22), foliage: material(0x426b4c,.92),
   foliageLight: material(0x91b85a,.88), foliageDeep: material(0x285b36,.94), bark: material(0x49301f,.98), brickDark: material(0x594a43,.92),
@@ -247,6 +249,10 @@ applyFallback(mats.facadeStone,'#96938b',42,'concrete',3,4);
 applyFallback(mats.rust,'#72503b',43,'metal',2,3);
 applyFallback(mats.oxidized,'#46545a',44,'metal',2,3);
 applyFallback(mats.paintedMetal,'#416b5a',45,'metal',2,3);
+applyFallback(mats.distantGround,'#536b43',49,'surface',8,8);
+applyFallback(mats.forestFloor,'#5b5140',50,'surface',7,7);
+applyFallback(mats.dirt,'#78654d',51,'concrete',8,8);
+applyFallback(mats.soil,'#6d6252',52,'surface',8,8);
 
 pbr('Asphalt001', mats.asphalt, 7, 18, .35);
 pbr('Concrete049', mats.platform, 4, 14, .42);
@@ -268,6 +274,11 @@ pbr('Concrete047A', mats.facadeStone, 3, 4, .52);
 pbr('Metal024', mats.rust, 2, 3, .64);
 pbr('Metal063', mats.oxidized, 2, 3, .58);
 pbr('PaintedMetal006', mats.paintedMetal, 2, 3, .46);
+// New photogrammetric outdoor ground surfaces for the previously empty horizon.
+pbr('Grass001', mats.distantGround, 8, 8, .46);
+pbr('Ground106', mats.forestFloor, 7, 7, .62);
+pbr('Ground091', mats.dirt, 8, 8, .56);
+pbr('Ground109', mats.soil, 8, 8, .62);
 
 const lanes = [-2.7, 0, 2.7];
 const worldSpeedStart = 17;
@@ -661,13 +672,33 @@ function addDistantBackdrop(g, seed) {
   if(!addDistantBackdrop.treeMat) addDistantBackdrop.treeMat=
     new THREE.MeshStandardMaterial({color:0x435f50,roughness:1,flatShading:true});
   for(const side of [-1,1]) {
-    const positions=[],indices=[],nx=18,nz=18;
+    // Continuous textured terrain now fills the entire side horizon instead of
+    // leaving a flat void between the tracks and the distant hills.
+    const ground=plane(g,63,48,mats.distantGround,side*40.5,-.37,0,true);
+    ground.receiveShadow=false;
+    // Irregular overlapping forest-floor and exposed-soil clearings add natural variation.
+    const patchGeo=new THREE.CircleGeometry(1,18);
+    const patchDefs=[
+      [side*27.5,-.345,-13,8.5,5.2,mats.forestFloor],
+      [side*34.0,-.343,8,11.5,6.8,mats.dirt],
+      [side*48.0,-.344,-5,13.0,7.5,mats.forestFloor],
+      [side*57.0,-.342,16,9.0,5.8,mats.soil]
+    ];
+    for(const [px,py,pz,sx,sz,mat] of patchDefs) {
+      const patch=new THREE.Mesh(patchGeo,mat);
+      patch.rotation.x=-Math.PI/2;
+      patch.position.set(px,py,pz);
+      patch.scale.set(sx,sz,1);
+      patch.receiveShadow=false;patch.castShadow=false;g.add(patch);
+    }
+    const positions=[],indices=[],uvs=[],nx=18,nz=18;
     for(let iz=0;iz<=nz;iz++) for(let ix=0;ix<=nx;ix++) {
       const u=ix/nx,v=iz/nz;
       const x=side*(29+u*43),z=-24+v*48;
       const ridge=2.2+Math.sin(u*5.4+seed*.7)*2.1+Math.sin(v*8.2+seed)*1.05+
         Math.sin((u+v)*13+seed*.3)*.48;
       positions.push(x,-.35+Math.max(0,ridge)*Math.sin(u*Math.PI*.82),z);
+      uvs.push(u*5,v*5);
     }
     for(let iz=0;iz<nz;iz++) for(let ix=0;ix<nx;ix++) {
       const a=iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;
@@ -675,8 +706,10 @@ function addDistantBackdrop(g, seed) {
     }
     const hillGeo=new THREE.BufferGeometry();
     hillGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-    hillGeo.setIndex(indices);hillGeo.computeVertexNormals();
-    const hill=new THREE.Mesh(hillGeo,addDistantBackdrop.hillMats[(seed+side+2)&1]);
+    hillGeo.setIndex(indices);
+    hillGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    hillGeo.computeVertexNormals();
+    const hill=new THREE.Mesh(hillGeo,mats.distantGround);
     hill.receiveShadow=false;hill.castShadow=false;g.add(hill);
 
     // Distant city blocks now have visible facade grids, lit windows and rooftop equipment.
