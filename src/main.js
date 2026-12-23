@@ -493,6 +493,24 @@ function addTrack(g, center) {
   }
   ties.instanceMatrix.needsUpdate=true;g.add(ties);
 
+  // Subtle longitudinal timber grain and worn end bands on each sleeper.
+  const grainGeo=cachedGeometry('sleeper-grain-strip',()=>new THREE.BoxGeometry(1.95,.012,.018));
+  const grain=new THREE.InstancedMesh(grainGeo,mats.oxidized,66);
+  let gi=0;
+  for(let i=0;i<22;i++) for(const lineX of [-.62,0,.62]) {
+    d.position.set(center+lineX,.174,-23+i*2.18+(lineX===0?.025:-.025));
+    d.rotation.set(0,0,(rnd()-.5)*.006);d.scale.set(.78+rnd()*.24,1,1);d.updateMatrix();grain.setMatrixAt(gi++,d.matrix);
+  }
+  grain.instanceMatrix.needsUpdate=true;grain.castShadow=false;grain.receiveShadow=false;g.add(grain);
+  const tiePlateGeo=cachedGeometry('sleeper-rail-seat',()=>new THREE.BoxGeometry(.42,.035,.48));
+  const tiePlates=new THREE.InstancedMesh(tiePlateGeo,mats.oxidized,44);
+  let tpi=0;
+  for(let i=0;i<22;i++) for(const railOffset of [-.86,.86]) {
+    d.position.set(center+railOffset,.19,-23+i*2.18);
+    d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();tiePlates.setMatrixAt(tpi++,d.matrix);
+  }
+  tiePlates.instanceMatrix.needsUpdate=true;tiePlates.castShadow=false;g.add(tiePlates);
+
   // Four visible rail clips per sleeper: small details catch highlights close to camera.
   const clipGeo=new THREE.BoxGeometry(.19,.075,.27);
   const clips=new THREE.InstancedMesh(clipGeo,mats.oxidized,88);
