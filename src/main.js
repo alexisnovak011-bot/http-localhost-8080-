@@ -110,28 +110,72 @@ function pbr(id, target, rx=1, ry=1, bump=.55) {
     target.needsUpdate = true;
   });
 }
-// Immediate procedural fallback maps keep surfaces detailed if network assets are unavailable.
+// High-resolution procedural PBR fallback: remains available even when remote
+// CC0 texture downloads are temporarily unavailable.
 function fallbackSurface(base, seed, mode='surface') {
-  const c=document.createElement('canvas');c.width=256;c.height=256;
-  const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,256,256);
-  let s=(seed*2654435761)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
-  if(mode==='brick') for(let y=0;y<256;y+=32) for(let x=0;x<256;x+=64){const ox=(y/32%2)*32;g.fillStyle='rgba(0,0,0,.24)';g.fillRect(x+ox,y,62,29);g.fillStyle='rgba(255,255,255,.1)';g.fillRect(x+ox+2,y+2,58,2)}
-  else if(mode==='metal') for(let y=0;y<256;y+=7){g.fillStyle=y%14?'rgba(255,255,255,.04)':'rgba(0,0,0,.1)';g.fillRect(0,y,256,2)}
-  else if(mode==='wood') for(let i=0;i<42;i++){g.strokeStyle=i%3?'rgba(35,20,10,.15)':'rgba(255,220,160,.13)';g.lineWidth=1+rnd()*3;g.beginPath();const y=rnd()*256;g.moveTo(0,y);g.bezierCurveTo(70,y-8,170,y+8,256,y+(rnd()-.5)*12);g.stroke()}
-  else if(mode==='bark') {
-    for(let i=0;i<95;i++){const x=rnd()*256,w=1+rnd()*5;g.strokeStyle=rnd()>.5?'rgba(35,20,12,.28)':'rgba(235,190,135,.16)';g.lineWidth=w;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+(rnd()-.5)*10,80,x+(rnd()-.5)*12,170,x+(rnd()-.5)*8,256);g.stroke()}
-    for(let i=0;i<30;i++){g.fillStyle='rgba(25,18,12,.12)';g.fillRect(rnd()*256,rnd()*256,2+rnd()*3,8+rnd()*20)}
-  } else for(let i=0;i<1800;i++){const a=rnd()*.16;g.fillStyle=rnd()>.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';const z=1+rnd()*3;g.fillRect(rnd()*256,rnd()*256,z,z)}
-  const t=new THREE.CanvasTexture(c);return configureTexture(t,true);
+  const size=512, c=document.createElement('canvas');c.width=size;c.height=size;
+  const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle=base;g.fillRect(0,0,size,size);
+  let s=(seed*2654435761)>>>0;
+  const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+  if(mode==='brick') {
+    const bw=128,bh=64;
+    for(let y=0;y<size;y+=bh) for(let x=0;x<size;x+=bw) {
+      const ox=(y/bh%2)*bw*.5, px=x+ox;
+      g.fillStyle='rgba(0,0,0,.34)';g.fillRect(px+2,y+3,bw-5,bh-6);
+      g.fillStyle='rgba(255,255,255,.13)';g.fillRect(px+4,y+4,bw-10,3);
+      g.fillStyle='rgba(255,255,255,.045)';g.fillRect(px+4,y+8,bw-10,bh-15);
+      for(let k=0;k<18;k++){g.fillStyle=rnd()>.5?'rgba(20,12,9,.10)':'rgba(255,220,190,.07)';g.fillRect(px+5+rnd()*(bw-12),y+7+rnd()*(bh-15),2+rnd()*9,2+rnd()*5)}
+    }
+  } else if(mode==='metal') {
+    for(let y=0;y<size;y+=5){g.fillStyle=y%10?'rgba(255,255,255,.045)':'rgba(0,0,0,.13)';g.fillRect(0,y,size,1.5)}
+    for(let x=24;x<size;x+=128){g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.arc(x,24,5,0,Math.PI*2);g.fill();g.fillStyle='rgba(255,255,255,.28)';g.beginPath();g.arc(x-1,22,2,0,Math.PI*2);g.fill()}
+  } else if(mode==='wood') {
+    for(let i=0;i<110;i++){g.strokeStyle=i%3?'rgba(35,20,10,.17)':'rgba(255,220,160,.17)';g.lineWidth=1+rnd()*4;g.beginPath();const y=rnd()*size;g.moveTo(0,y);g.bezierCurveTo(140,y-10,350,y+10,size,y+(rnd()-.5)*16);g.stroke()}
+    for(let i=0;i<24;i++){g.strokeStyle='rgba(25,15,8,.22)';g.lineWidth=1+rnd()*2;g.beginPath();g.ellipse(rnd()*size,rnd()*size,5+rnd()*20,2+rnd()*7,0,0,Math.PI*2);g.stroke()}
+  } else if(mode==='bark') {
+    for(let i=0;i<170;i++){const x=rnd()*size,w=1+rnd()*7;g.strokeStyle=rnd()>.5?'rgba(35,20,12,.32)':'rgba(235,190,135,.19)';g.lineWidth=w;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+(rnd()-.5)*18,160,x+(rnd()-.5)*22,340,x+(rnd()-.5)*14,size);g.stroke()}
+    for(let i=0;i<75;i++){g.fillStyle='rgba(25,18,12,.16)';g.fillRect(rnd()*size,rnd()*size,2+rnd()*5,8+rnd()*30)}
+  } else {
+    for(let i=0;i<8500;i++){const a=.025+rnd()*.13;g.fillStyle=rnd()>.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';const z=.5+rnd()*2.5;g.fillRect(rnd()*size,rnd()*size,z,z)}
+    if(mode==='concrete') for(let i=0;i<180;i++){g.strokeStyle=rnd()>.5?'rgba(20,25,28,.12)':'rgba(255,255,255,.12)';g.lineWidth=.5+rnd()*1.5;g.beginPath();let x=rnd()*size,y=rnd()*size;g.moveTo(x,y);g.lineTo(x+(rnd()-.5)*35,y+(rnd()-.5)*35);g.stroke()}
+  }
+  const pixels=g.getImageData(0,0,size,size), data=pixels.data;
+  const height=new Float32Array(size*size);
+  for(let i=0;i<height.length;i++){const p=i*4;height[i]=(data[p]*.299+data[p+1]*.587+data[p+2]*.114)/255}
+  const normalCanvas=document.createElement('canvas');normalCanvas.width=size;normalCanvas.height=size;
+  const ng=normalCanvas.getContext('2d'), normal=ng.createImageData(size,size);
+  const roughCanvas=document.createElement('canvas');roughCanvas.width=size;roughCanvas.height=size;
+  const rg=roughCanvas.getContext('2d'), rough=rg.createImageData(size,size);
+  const strength=mode==='metal'?.9:mode==='brick'?2.8:mode==='wood'?2.2:1.8;
+  for(let y=0;y<size;y++) for(let x=0;x<size;x++) {
+    const i=y*size+x, p=i*4;
+    const l=height[y*size+Math.max(0,x-1)], r=height[y*size+Math.min(size-1,x+1)];
+    const u=height[Math.max(0,y-1)*size+x], d=height[Math.min(size-1,y+1)*size+x];
+    const nx=(l-r)*strength, ny=(u-d)*strength, nz=1;
+    const inv=1/Math.hypot(nx,ny,nz);
+    normal.data[p]=Math.round((nx*inv*.5+.5)*255);
+    normal.data[p+1]=Math.round((ny*inv*.5+.5)*255);
+    normal.data[p+2]=Math.round((nz*inv*.5+.5)*255);normal.data[p+3]=255;
+    const grain=(data[p]+data[p+1]+data[p+2])/3;
+    const rv=mode==='metal'?Math.min(235,145+grain*.25):mode==='brick'?218:mode==='wood'?225:238;
+    rough.data[p]=rough.data[p+1]=rough.data[p+2]=rv;rough.data[p+3]=255;
+  }
+  ng.putImageData(normal,0,0);rg.putImageData(rough,0,0);
+  return {
+    map:configureTexture(new THREE.CanvasTexture(c),true),
+    normal:configureTexture(new THREE.CanvasTexture(normalCanvas)),
+    roughness:configureTexture(new THREE.CanvasTexture(roughCanvas))
+  };
 }
 function applyFallback(target,color,seed,mode,rx,ry) {
-  const map=fallbackSurface(color,seed,mode);map.repeat.set(rx,ry);target.map=map;
-  const bump=fallbackSurface('#808080',seed+23,'surface');bump.colorSpace=THREE.NoColorSpace;bump.repeat.set(rx,ry);
-  target.bumpMap=bump;target.bumpScale=.035;target.needsUpdate=true;
+  const maps=fallbackSurface(color,seed,mode);
+  for(const tex of [maps.map,maps.normal,maps.roughness]) tex.repeat.set(rx,ry);
+  target.map=maps.map;target.normalMap=maps.normal;target.normalScale.set(.72,.72);
+  target.roughnessMap=maps.roughness;target.needsUpdate=true;
 }
 [
   [mats.asphalt,'#454b50',1,'surface',7,18],[mats.platform,'#777b7b',2,'surface',4,14],
-  [mats.brick,'#774b3d',3,'brick',3,3],[mats.concrete,'#777b7d',4,'surface',3,5],
+  [mats.brick,'#774b3d',3,'brick',3,3],[mats.concrete,'#777b7d',4,'concrete',3,5],
   [mats.steel,'#65737b',5,'metal',2,2],[mats.train,'#1c718e',6,'metal',2,3],
   [mats.wood,'#79502e',7,'wood',2,5],[mats.tactile,'#d1a947',8,'surface',2,5]
 ].forEach(([m,c,s,mode,x,y])=>applyFallback(m,c,s,mode,x,y));
@@ -141,6 +185,9 @@ applyFallback(mats.facadeB,'#647987',33,'surface',3,4);
 applyFallback(mats.facadeC,'#b3a38c',34,'surface',3,4);
 applyFallback(mats.brickDark,'#594a43',35,'brick',4,4);
 applyFallback(mats.bark,'#60432f',36,'bark',1,1);
+applyFallback(mats.rail,'#9aa7ad',37,'metal',1,18);
+applyFallback(mats.trim,'#343d43',38,'metal',2,3);
+applyFallback(mats.rubber,'#151d24',39,'surface',2,2);
 
 pbr('Asphalt001', mats.asphalt, 7, 18, .35);
 pbr('Concrete049', mats.platform, 4, 14, .42);
