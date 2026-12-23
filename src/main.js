@@ -1139,26 +1139,17 @@ function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3),moving=false) 
   ];
   box(group,2.42,.16,14,mats.steel,0,3.55,0);
   box(group,2.39,.22,14,trim,0,.42,0);
-  // Distinct silhouettes: metro, freight service and express commuter.
+  // Keep the illustrated passenger livery clean: variant details belong on
+  // the roof and end faces, never as floating strips over the side artwork.
   if(variant===1) {
     for(let zz=-5.4;zz<=5.4;zz+=1.8) {
       box(group,2.38,.13,.11,mats.rust,0,3.68,zz);
       box(group,2.4,.09,.08,mats.steel,0,3.78,zz);
     }
-    for(const side of [-1,1]) for(let zz=-4.8;zz<=4.8;zz+=2.4)
-      box(group,.06,.22,.75,mats.rust,side*1.22,1.2,zz);
   } else if(variant===2) {
-    for(const side of [-1,1]) {
-      box(group,.075,2.3,13.2,mats.white,side*1.205,2.0,0,false);
-      for(let zz=-5.1;zz<=5.1;zz+=2.55)
-        box(group,.045,.12,1.8,mats.neon,side*1.23,3.0,zz,false);
-    }
     box(group,1.7,.1,12.8,mats.blue,0,3.7,0,false);
-  }
-  for(let side of [-1,1]) {
-    // The side skin already contains the window glazing, red livery and door artwork.
-    // Keep only small physical end bumpers here so the photo texture stays unobstructed.
-    for(const zz of [-5.4,5.4]) box(group,.14,.48,.5,mats.rubber,side*.9,.38,zz);
+    for(let zz=-5.1;zz<=5.1;zz+=2.55)
+      box(group,.12,.07,.7,mats.neon,0,3.79,zz,false);
   }
   // Bogies, wheel sets and roof ventilation give each carriage a stronger silhouette.
   const wheelGeo=new THREE.CylinderGeometry(.27,.27,.16,14);
