@@ -280,6 +280,27 @@ pbr('Ground106', mats.forestFloor, 7, 7, .62);
 pbr('Ground091', mats.dirt, 8, 8, .56);
 pbr('Ground109', mats.soil, 8, 8, .62);
 
+ // Complete PBR coverage for vegetation, painted surfaces, props and fabric.
+ pbr('Foliage001', mats.foliage, 2, 2, .42);
+ pbr('Foliage002', mats.foliageDeep, 2, 2, .48);
+ pbr('Leaf001', mats.foliageLight, 2, 2, .34);
+ pbr('ScatteredLeaves001', mats.forestFloor, 5, 5, .52);
+ pbr('Plaster006', mats.facadeA, 3, 4, .38);
+ pbr('Concrete047A', mats.facadeB, 3, 4, .42);
+ pbr('Plaster006', mats.facadeC, 3, 4, .34);
+ pbr('Plastic006', mats.rubber, 2, 2, .22);
+ pbr('Plaster006', mats.yellow, 2, 2, .18);
+ pbr('Plaster006', mats.red, 2, 2, .18);
+ pbr('Plaster006', mats.blue, 2, 2, .18);
+ pbr('Plaster006', mats.green, 2, 2, .18);
+ pbr('Plaster006', mats.white, 2, 2, .14);
+ pbr('Plastic006', mats.black, 2, 2, .18);
+ pbr('Plastic006', mats.neon, 2, 2, .12);
+ pbr('Plastic006', mats.gold, 1, 1, .12);
+ pbr('Metal064', mats.trim, 2, 3, .24);
+ pbr('Wood051', mats.woodAlt, 2, 4, .48);
+
+
 const lanes = [-2.7, 0, 2.7];
 const worldSpeedStart = 17;
 let speed = worldSpeedStart, running = false, distance = 0, coins = 0, best = Number(store.get('or3d_best', '0'));
@@ -826,8 +847,12 @@ for(let i=0;i<segmentCount;i++) {
 
 function addRunner() {
   const root = new THREE.Group();
-  const hoodie = material(0x13a9b5,.62), pants = material(0x18283c,.8), skin = material(0xe6b18c,.72);
-  const cap = material(0xf34e46,.5), shoe = material(0xf1eee2,.48);
+  const hoodie = material(0x13a9b5,.78), pants = material(0x18283c,.82), skin = material(0xe6b18c,.72);
+  const cap = material(0xf34e46,.62), shoe = material(0xf1eee2,.68);
+  pbr('Fabric001', hoodie, 2, 2, .2);
+  pbr('Fabric001', pants, 2, 2, .18);
+  pbr('Fabric001', cap, 2, 2, .16);
+  pbr('Plastic006', shoe, 2, 2, .12);
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,5,9),hoodie);
   torso.position.y=1.25; torso.castShadow=true; root.add(torso);
   const chest = box(root,.38,.16,.08,mats.yellow,0,1.38,-.3);
