@@ -147,13 +147,20 @@ function configureTexture(tex, color=false, rx=1, ry=1) {
   tex.needsUpdate = true;
   return tex;
 }
+const pbrTextureCache = new Map();
 function pbr(id, target, rx=1, ry=1, bump=.55) {
   const root = textureRoot + id + '_1K-JPG_';
-  const load = (name, srgb=false) => new Promise(resolve => loader.load(
-    root + name + '.jpg',
-    tex => resolve(configureTexture(tex, srgb, rx, ry)),
-    undefined, () => resolve(null)
-  ));
+  const load = (name, srgb=false) => {
+    const url = root + name + '.jpg';
+    if (!pbrTextureCache.has(url)) {
+      pbrTextureCache.set(url, new Promise(resolve => loader.load(
+        url, tex => resolve(tex), undefined, () => resolve(null)
+      )));
+    }
+    return pbrTextureCache.get(url).then(base =>
+      base ? configureTexture(base.clone(), srgb, rx, ry) : null
+    );
+  };
   Promise.all([load('Color', true), load('NormalGL'), load('Roughness')]).then(([color, normal, rough]) => {
     if (color) target.map = color;
     if (!color || !normal || !rough) console.warn('[Obstacle Rush] Incomplete PBR set:', id, { color: !!color, normal: !!normal, roughness: !!rough });
@@ -298,6 +305,12 @@ pbr('Ground109', mats.soil, 8, 8, .62);
  pbr('Plastic006', mats.neon, 2, 2, .12);
  pbr('Plastic006', mats.gold, 1, 1, .12);
  pbr('Metal064', mats.trim, 2, 3, .24);
+pbr('Ground107', mats.ballast, 9, 16, .58);
+pbr('Concrete047A', mats.tunnelCeiling, 3, 5, .28);
+pbr('Plastic006', mats.glass, 1, 1, .08);
+pbr('Plastic006', mats.lamp, 1, 1, .08);
+pbr('Plastic006', mats.windowWarm, 1, 1, .08);
+
  pbr('Wood051', mats.woodAlt, 2, 4, .48);
 
 
