@@ -11,9 +11,9 @@ const store = {
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ac4d8);
 scene.fog = new THREE.Fog(0x9ac4d8, 48, 190);
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 260);
-camera.position.set(0, 5.2, 10.8);
-camera.lookAt(0, 1.15, -10);
+const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, .1, 300);
+camera.position.set(0, 5.0, 11.6);
+camera.lookAt(0, 1.25, -11.5);
 
 const mobile = () => innerWidth < 760;
 const lowPowerDevice = () => mobile() && ((navigator.hardwareConcurrency || 4) <= 6 || (devicePixelRatio || 1) >= 2.7);
@@ -309,10 +309,7 @@ function buildSegment(g, seed) {
   else if(kind===5) addNightQuarter(g,seed);
   else if(kind===6) addDepot(g,seed);
   else addElevated(g,seed);
-  for(let i=0;i<3;i++) {
-    const sign = box(g,1.35,.52,.08,i===0?mats.red:i===1?mats.blue:mats.green,lanes[i],4.7,-20-i*2);
-    sign.rotation.y=Math.PI;
-  }
+  // Keep the forward sightline clear: no low overhead lane boards across the running path.
 }
 for(let i=0;i<segmentCount;i++) {
   const g=new THREE.Group(); scene.add(g);
@@ -579,9 +576,9 @@ function animate() {
   }
   const followX=player.root.position.x*.42;
   camera.position.x=THREE.MathUtils.damp(camera.position.x,followX,5.5,dt);
-  camera.position.y=THREE.MathUtils.damp(camera.position.y,4.9+jumpY*.08,3.2,dt);
-  camera.position.z=THREE.MathUtils.damp(camera.position.z,10.8,3,dt);
-  camera.lookAt(player.root.position.x*.22,1.25+jumpY*.08,-9.5);
+  camera.position.y=THREE.MathUtils.damp(camera.position.y,5.0+jumpY*.08,3.2,dt);
+  camera.position.z=THREE.MathUtils.damp(camera.position.z,11.6,3,dt);
+  camera.lookAt(player.root.position.x*.18,1.25+jumpY*.08,-11.5);
   renderer.render(scene,camera);
 }
 animate();
