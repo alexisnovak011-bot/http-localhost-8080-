@@ -130,6 +130,8 @@ function makeMountainGeometry(radius,height,seed){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();return g;
 }
 const mountainMat=mats.rock.clone();mountainMat.vertexColors=true;mountainMat.roughness=.96;
+// Load maps on this clone too: the original rock material is textured asynchronously.
+loadPBR("Rock064",mountainMat,2.1,2.1);
 for(let i=0;i<20;i++){
  const radius=12+Math.random()*18,height=20+Math.random()*32,x=(Math.random()-.5)*155,z=-82-Math.random()*165;
  const mountain=new THREE.Mesh(makeMountainGeometry(radius,height,i*1.7),mountainMat);
