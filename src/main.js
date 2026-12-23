@@ -215,6 +215,73 @@ function addCity(g, seed) {
     }
   }
 }
+function addIndustrial(g, seed) {
+  for(const side of [-1,1]) {
+    const x=side*10.2;
+    box(g,7.2,8.5,35,mats.concrete,x,4.2,0,false);
+    box(g,7.35,.35,35,mats.steel,x,8.55,0,false);
+    for(let z=-14;z<=14;z+=9) {
+      box(g,.18,2.1,.18,mats.yellow,x-side*3.2,1.1,z);
+      box(g,.18,2.1,.18,mats.yellow,x+side*3.2,1.1,z);
+      box(g,6.1,.16,.18,mats.steel,x,2.05,z);
+    }
+    for(let z=-13;z<=13;z+=13) {
+      const tank= new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,3.8,12),mats.steel);
+      tank.position.set(x+side*2.1,10.45,z);g.add(tank);
+      box(g,2.25,.18,2.25,mats.yellow,x+side*2.1,12.4,z);
+    }
+    box(g,.55,13,.55,mats.red,x-side*4.1,6.5,-17);
+    box(g,.8,.25,.8,mats.black,x-side*4.1,13.1,-17);
+    for(let z=-17;z<=17;z+=8) {
+      box(g,1.1,.9,.25,mats.blue,x-side*3.55,4.7,z);
+      box(g,.18,1.15,.18,mats.yellow,x+side*3.55,4.7,z);
+    }
+  }
+  for(const side of [-1,1]) for(let z=-16;z<=16;z+=16) {
+    box(g,1.4,1.2,1.5,mats.wood,side*6.8,.65,z);
+    box(g,1.48,.12,1.58,mats.steel,side*6.8,1.3,z);
+  }
+}
+function addNightQuarter(g, seed) {
+  addCity(g,seed);
+  for(const side of [-1,1]) {
+    for(let z=-18;z<=18;z+=9) {
+      const lamp=new THREE.PointLight(0x43dfff,1.2,13,2);
+      lamp.position.set(side*6.7,4.4,z);g.add(lamp);
+      const sign=box(g,.12,1.35,2.8,mats.neon,side*7.75,4.1,z,false);
+      sign.rotation.z=.05;
+    }
+  }
+}
+function addDepot(g, seed) {
+  addStation(g,seed);
+  for(const side of [-1,1]) {
+    box(g,.35,6.8,42,mats.steel,side*7.8,3.4,0,false);
+    box(g,3.2,.3,42,mats.red,side*8.9,6.85,0,false);
+    for(let z=-18;z<=18;z+=9) {
+      box(g,2.5,.18,.22,mats.yellow,side*7.1,5.8,z);
+      box(g,.16,2.8,.16,mats.steel,side*8.9,5.2,z);
+    }
+  }
+  for(let z=-16;z<=16;z+=16) {
+    box(g,1.5,1.1,1.4,mats.wood,-6.8,.65,z);
+    box(g,1.5,1.1,1.4,mats.wood,6.8,.65,z);
+  }
+}
+function addElevated(g, seed) {
+  addCity(g,seed);
+  for(const side of [-1,1]) {
+    for(let z=-18;z<=18;z+=12) {
+      box(g,.7,5.4,.8,mats.concrete,side*5.5,-2.5,z,false);
+      box(g,2.5,.38,1.0,mats.steel,side*5.5,.35,z,false);
+    }
+  }
+  box(g,15,.3,1.2,mats.steel,0,6.5,-18,false);
+  for(let x=-6;x<=6;x+=3) {
+    box(g,.12,1.5,.12,mats.yellow,x,5.6,-18,false);
+    box(g,.12,1.5,.12,mats.yellow,x,5.6,18,false);
+  }
+}
 function clearGroup(g) {
   g.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); });
   while(g.children.length) g.remove(g.children[0]);
@@ -223,11 +290,11 @@ function buildSegment(g, seed) {
   clearGroup(g);
   plane(g,18,48,mats.asphalt,0,-.22,0,true);
   for(const center of lanes) addTrack(g,center);
-  const kind = seed % 4;
+  const kind = seed % 8;
   if(kind===0) addStation(g,seed);
   else if(kind===1) addTunnel(g,seed);
   else if(kind===2) addCity(g,seed);
-  else {
+  else if(kind===3) {
     addStation(g,seed+1);
     for(const side of [-1,1]) {
       for(let z=-18;z<=18;z+=12) {
@@ -239,6 +306,10 @@ function buildSegment(g, seed) {
       }
     }
   }
+  } else if(kind===4) addIndustrial(g,seed);
+  else if(kind===5) addNightQuarter(g,seed);
+  else if(kind===6) addDepot(g,seed);
+  else addElevated(g,seed);
   for(let i=0;i<3;i++) {
     const sign = box(g,1.35,.52,.08,i===0?mats.red:i===1?mats.blue:mats.green,lanes[i],4.7,-20-i*2);
     sign.rotation.y=Math.PI;
@@ -442,7 +513,7 @@ function animate() {
       if(g.position.z>segmentLength) {
         const minZ=Math.min(...segments.map(s=>s.position.z));
         g.position.z=minZ-segmentLength;
-        buildSegment(g,Math.floor(Math.random()*4));
+        buildSegment(g,Math.floor(Math.random()*8));
       }
     }
     spawnTimer-=dt;powerTimer-=dt;
