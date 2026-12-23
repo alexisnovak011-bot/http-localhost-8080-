@@ -310,22 +310,47 @@ const graffitiMats = [0,1,2].map(i => new THREE.MeshStandardMaterial({
 }));
 
 function addTrack(g, center) {
-  // Deep granular track bed instead of a flat concrete strip.
+  // Layered ballast with individually varied stones for a more convincing rail bed.
   box(g,2.95,.24,48,mats.gravel,center,-.12,0,false);
   const stoneGeo=new THREE.DodecahedronGeometry(.075,0);
-  const stones=new THREE.InstancedMesh(stoneGeo,mats.concrete,360);
-  const d=new THREE.Object3D();let n=0;let seed=Math.round((center+4)*997)+31;
+  const stones=new THREE.InstancedMesh(stoneGeo,mats.concrete,420);
+  const d=new THREE.Object3D(), stoneColor=new THREE.Color();
+  let seed=Math.round((center+4)*997)+31;
   const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-  for(let i=0;i<360;i++){
+  for(let i=0;i<420;i++){
     d.position.set(center+(rnd()-.5)*2.65,-.005+rnd()*.075,-23+rnd()*46);
-    d.rotation.set(rnd()*3,rnd()*3,rnd()*3);const s=.45+rnd()*1.1;d.scale.set(s,s*.55,s);d.updateMatrix();stones.setMatrixAt(n++,d.matrix);
+    d.rotation.set(rnd()*3,rnd()*3,rnd()*3);
+    const s=.42+rnd()*1.18;d.scale.set(s,s*(.42+rnd()*.3),s);d.updateMatrix();
+    stones.setMatrixAt(i,d.matrix);
+    stoneColor.setHSL(.095+rnd()*.035,.035+rnd()*.055,.32+rnd()*.24);
+    stones.setColorAt(i,stoneColor);
   }
-  stones.count=n;stones.instanceMatrix.needsUpdate=true;g.add(stones);
+  stones.instanceMatrix.needsUpdate=true;
+  if(stones.instanceColor)stones.instanceColor.needsUpdate=true;
+  g.add(stones);
+
+  // Timber sleepers with dark grain and metal fastening plates.
   const tieGeo=new THREE.BoxGeometry(2.7,.16,.42);
   const ties=new THREE.InstancedMesh(tieGeo,mats.wood,22);
-  for(let i=0;i<22;i++){d.position.set(center,.09,-23+i*2.18);d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();ties.setMatrixAt(i,d.matrix)}
+  for(let i=0;i<22;i++){
+    d.position.set(center,.09,-23+i*2.18);
+    d.rotation.set(0,0,(rnd()-.5)*.012);
+    d.scale.set(1,1,.92+rnd()*.16);d.updateMatrix();ties.setMatrixAt(i,d.matrix);
+  }
   ties.instanceMatrix.needsUpdate=true;g.add(ties);
+
+  // Four visible rail clips per sleeper: small details catch highlights close to camera.
+  const clipGeo=new THREE.BoxGeometry(.19,.075,.27);
+  const clips=new THREE.InstancedMesh(clipGeo,mats.oxidized,88);
+  let ci=0;
+  for(let i=0;i<22;i++) for(const railOffset of [-.86,.86]) for(const side of [-1,1]) {
+    d.position.set(center+railOffset+side*.19,.205,-23+i*2.18);
+    d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();clips.setMatrixAt(ci++,d.matrix);
+  }
+  clips.instanceMatrix.needsUpdate=true;clips.castShadow=false;g.add(clips);
+
   for(const dx of [-.86,.86]) {
+    // Steel rail web and polished crown remain separate for a readable metallic profile.
     box(g,.16,.22,48,mats.rail,center+dx,.23,0,false);
     box(g,.27,.055,48,mats.steel,center+dx,.35,0,false);
   }
