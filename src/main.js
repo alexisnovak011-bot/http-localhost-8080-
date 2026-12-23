@@ -308,36 +308,38 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
   branches.count=bi;branches.instanceMatrix.needsUpdate=true;
   branches.castShadow=false;branches.receiveShadow=false;tree.add(branches);
 
-  // 520 lightweight leaves. A dedicated lower skirt fills the underside of
-  // the crown; the remaining leaves form the irregular upper canopy.
-  const leafCount=520;
+  // Dense lower canopy: foliage is deliberately distributed through the
+  // underside and around branch junctions, not only on the top shell.
+  const leafCount=760;
+  const lowerLeafCount=440;
   const leaves=new THREE.InstancedMesh(addLushTree.leafGeo,addLushTree.leafMat,leafCount);
   leaves.frustumCulled=false;
   const color=new THREE.Color();
   for(let i=0;i<leafCount;i++) {
     let px,py,pz,nx,ny,nz;
-    if(i<180) {
+    if(i<lowerLeafCount) {
       const a=rnd()*Math.PI*2;
-      const radius=(.62+rnd()*.52)*scale;
-      px=Math.cos(a)*radius; pz=Math.sin(a)*radius;
-      py=(3.25+rnd()*.72)*scale;
-      nx=Math.cos(a); ny=.48+rnd()*.48; nz=Math.sin(a);
+      const radius=.24+rnd()*.94;
+      px=Math.cos(a)*radius*scale;
+      pz=Math.sin(a)*radius*.88*scale;
+      py=(2.55+rnd()*1.75)*scale;
+      nx=Math.cos(a); ny=.18+rnd()*.62; nz=Math.sin(a);
     } else {
       const u=rnd()*Math.PI*2, v=Math.acos(2*rnd()-1);
-      const shell=.58+rnd()*.42;
+      const shell=.58+rnd()*.48;
       nx=Math.sin(v)*Math.cos(u);ny=Math.cos(v);nz=Math.sin(v)*Math.sin(u);
-      px=nx*1.08*scale*shell;
-      py=Math.max(3.35*scale,4.35*scale+ny*1.15*scale*shell);
-      pz=nz*.94*scale*shell;
+      px=nx*1.12*scale*shell;
+      py=Math.max(3.35*scale,4.15*scale+ny*1.18*scale*shell);
+      pz=nz*.98*scale*shell;
     }
     dummy.position.set(px,py,pz);
-    const direction=new THREE.Vector3(nx*.72+(rnd()-.5)*.4,.35+rnd()*.7,nz*.72+(rnd()-.5)*.4).normalize();
+    const direction=new THREE.Vector3(nx*.86+(rnd()-.5)*.34,.2+rnd()*.62,nz*.86+(rnd()-.5)*.34).normalize();
     dummy.quaternion.setFromUnitVectors(up,direction);
-    const length=(.24+rnd()*.22)*scale;
-    dummy.scale.set(length*(.48+rnd()*.25),length,.8+rnd()*.4);
+    const length=(i<lowerLeafCount?.29+rnd()*.24:.24+rnd()*.22)*scale;
+    dummy.scale.set(length*(.62+rnd()*.35),length,.9+rnd()*.45);
     dummy.rotateY(rnd()*Math.PI*2);
     dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);
-    color.setHSL(.275+rnd()*.045,.38+rnd()*.2,.28+rnd()*.28+(ny>0?.05:0));
+    color.setHSL(.275+rnd()*.045,.42+rnd()*.2,.25+rnd()*.29+(ny>0?.045:0));
     leaves.setColorAt(i,color);
   }
   leaves.instanceMatrix.needsUpdate=true;
