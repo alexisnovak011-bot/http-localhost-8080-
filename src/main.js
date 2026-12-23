@@ -375,7 +375,7 @@ const lanes = [-2.7, 0, 2.7];
 const worldSpeedStart = 17;
 let speed = worldSpeedStart, running = false, paused = false, distance = 0, coins = 0, best = Number(store.get('or3d_best', '0'));
 let totalCoins = Number(store.get('or3d_coins', '0'));
-let comboStreak=0,comboTimer=0,comboMultiplier=1,nearMisses=0,bestCombo=0;
+let comboStreak=0,comboTimer=0,comboMultiplier=1,nearMisses=0,bestCombo=0,comboHudAccumulator=0;
 let lifetimeStats=(()=>{try{return {runs:0,coins:0,distance:0,jumps:0,slides:0,powers:0,...JSON.parse(store.get('or3d_lifetime','{}'))}}catch{return {runs:0,coins:0,distance:0,jumps:0,slides:0,powers:0}}})();
 let achievementClaims=(()=>{try{return new Set(JSON.parse(store.get('or3d_achievement_claims','[]')))}catch{return new Set()}})();
 let contractClaims=(()=>{try{return new Set(JSON.parse(store.get('or3d_contract_claims','[]')))}catch{return new Set()}})();
@@ -2032,7 +2032,12 @@ function animate(now=0) {
         removeMesh(p.mesh);pickups.splice(i,1);
       }
     }
-    comboTimer=Math.max(0,comboTimer-dt);if(comboStreak&&$('combo-fill'))$('combo-fill').style.width=(comboTimer/2.35*100)+'%';if(comboTimer<=0&&comboStreak)resetCombo();
+    comboTimer=Math.max(0,comboTimer-dt);
+    // The combo meter is HUD-only; updating its CSS 30 times per second is
+    // visually smooth while avoiding redundant layout/style work at 120 Hz.
+    comboHudAccumulator+=dt;
+    if(comboHudAccumulator>=1/30){if(comboStreak&&$('combo-fill'))$('combo-fill').style.width=(comboTimer/2.35*100)+'%';comboHudAccumulator%=1/30}
+    if(comboTimer<=0&&comboStreak)resetCombo();
     magnetTime=Math.max(0,magnetTime-dt);doubleTime=Math.max(0,doubleTime-dt);scoreTime=Math.max(0,scoreTime-dt);hoverTime=Math.max(0,hoverTime-dt);slowTime=Math.max(0,slowTime-dt);
     if(magnetTime<=0&&$('power-status').textContent.startsWith('МАГНИТ'))$('power-status').textContent=shield?'ЩИТ: '+shield:doubleTime>0?'МОНЕТЫ ×2 · '+Math.ceil(doubleTime)+'с':'';
     if(doubleTime<=0&&$('power-status').textContent.startsWith('МОНЕТЫ'))$('power-status').textContent=shield?'ЩИТ: '+shield:magnetTime>0?'МАГНИТ '+Math.ceil(magnetTime)+'с':'';
