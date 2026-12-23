@@ -356,6 +356,7 @@ let daily=(()=>{try{const d=JSON.parse(store.get('or3d_daily','{}'));return d.da
 const saveDaily=()=>store.set('or3d_daily',JSON.stringify(daily));
 let doubleTime=0,dailySaveTick=0;
 let lane = 1, laneTarget = 1, jumpY = 0, jumpV = 0, slideTime = 0;
+let hitReact=0,hitDirection=1,animBlend=0,runPhase=0;
 let elapsed = 0, spawnTimer = 1.1, powerTimer = 10, magnetTime = 0, shield = 0;
 let lastShownDistance=-1,lastProgressTick=-1;
 let swipe = null, shake = 0;
@@ -999,17 +1000,35 @@ function addRunner() {
   box(root,.16,.25,.04,mats.black,-.23,1.22,-.31);
   box(root,.16,.25,.04,mats.black,.23,1.22,-.31);
   root.position.set(0,0,2.5); scene.add(root);
-  return {root,legs,arms,hoodie,pants,cap,shoe};
+  return {root,legs,arms,hoodie,pants,cap,shoe,torso,head,backpack};
 }
 const player=addRunner();
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(.72,24),new THREE.MeshBasicMaterial({color:0x06121b,transparent:true,opacity:.27}));
 shadow.rotation.x=-Math.PI/2; shadow.position.set(0,.015,2.5); scene.add(shadow);
 
-function addTrain(laneIndex,z) {
+function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3)) {
   const group=new THREE.Group(), x=lanes[laneIndex];
-  const body=box(group,2.35,3.25,14,mats.train,0,1.9,0);
+  const livery=[mats.train,mats.red,mats.green][variant%3];
+  const trim=[mats.blue,mats.yellow,mats.white][variant%3];
+  const body=box(group,2.35,3.25,14,livery,0,1.9,0);
   box(group,2.42,.16,14,mats.steel,0,3.55,0);
-  box(group,2.39,.22,14,mats.yellow,0,.42,0);
+  box(group,2.39,.22,14,trim,0,.42,0);
+  // Distinct silhouettes: metro, freight service and express commuter.
+  if(variant===1) {
+    for(let zz=-5.4;zz<=5.4;zz+=1.8) {
+      box(group,2.38,.13,.11,mats.rust,0,3.68,zz);
+      box(group,2.4,.09,.08,mats.steel,0,3.78,zz);
+    }
+    for(const side of [-1,1]) for(let zz=-4.8;zz<=4.8;zz+=2.4)
+      box(group,.06,.22,.75,mats.rust,side*1.22,1.2,zz);
+  } else if(variant===2) {
+    for(const side of [-1,1]) {
+      box(group,.075,2.3,13.2,mats.white,side*1.205,2.0,0,false);
+      for(let zz=-5.1;zz<=5.1;zz+=2.55)
+        box(group,.045,.12,1.8,mats.neon,side*1.23,3.0,zz,false);
+    }
+    box(group,1.7,.1,12.8,mats.blue,0,3.7,0,false);
+  }
   for(let side of [-1,1]) {
     for(let zz=-5.2;zz<=5.2;zz+=2.6) {
       box(group,.035,1.1,.045,mats.steel,side*1.19,2.45,zz);
@@ -1032,7 +1051,7 @@ function addTrain(laneIndex,z) {
   for(const zz of [-3.6,-2.8,-2.0,2.0,2.8,3.6]) {
     box(group,.72,.055,.22,mats.steel,0,3.66,zz,false);
   }
-  box(group,1.65,.14,.12,mats.blue,0,3.72,-6.5,false);
+  box(group,1.65,.14,.12,trim,0,3.72,-6.5,false);
   for(const xx of [-.72,.72]) {
     const lamp=new THREE.Mesh(new THREE.CircleGeometry(.14,14),mats.lamp);
     lamp.position.set(xx,1.1,7.02);group.add(lamp);
@@ -1055,7 +1074,7 @@ function addTrain(laneIndex,z) {
     box(group,.045,1.65,.035,mats.black,1.205,1.95,zz,false);
   }
   group.position.set(x,0,z);scene.add(group);
-  obstacles.push({mesh:group,type:'train',lane:laneIndex,z});
+  obstacles.push({mesh:group,type:'train',variant,lane:laneIndex,z});
 }
 function addObstacle(type,laneIndex,z) {
   if(type==='train') return addTrain(laneIndex,z);
@@ -1096,6 +1115,26 @@ function addObstacle(type,laneIndex,z) {
       box(group,.34,.12,.65,mats.red,j*.31,.08,0);
     }
     box(group,1.8,.12,.72,mats.black,0,.02,0);
+  } else if(type==='signal') {
+    // Suspended maintenance signal: crouch beneath the striped crossbar.
+    box(group,.16,1.65,.2,mats.steel,-.98,.82,0);
+    box(group,.16,1.65,.2,mats.steel,.98,.82,0);
+    box(group,2.25,.18,.3,mats.red,0,1.58,0);
+    box(group,1.95,.13,.32,mats.yellow,0,1.43,.02);
+    for(let j=-2;j<=2;j++) {
+      const lamp=new THREE.Mesh(new THREE.CircleGeometry(.075,10),j%2?mats.red:mats.lamp);
+      lamp.position.set(j*.38,1.58,.17);group.add(lamp);
+    }
+  } else if(type==='cart') {
+    // Small rail maintenance trolley; jump over its low chassis.
+    box(group,1.55,.62,2.25,mats.rust,0,.57,0);
+    box(group,1.62,.12,2.32,mats.yellow,0,.92,0);
+    for(const zz of [-.78,.78]) for(const side of [-1,1]) {
+      const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.12,12),mats.rubber);
+      wheel.rotation.z=Math.PI/2;wheel.position.set(side*.78,.24,zz);group.add(wheel);
+    }
+    box(group,.12,.85,.12,mats.steel,0,1.12,-.55);
+    box(group,.85,.1,.12,mats.red,0,1.55,-.55);
   } else {
     const bin=box(group,1.1,1.25,1.05,mats.blue,0,.67,0);
     box(group,1.18,.16,1.12,mats.black,0,1.35,0);
@@ -1186,13 +1225,14 @@ function startRun() {
   obstacles.length=0;pickups.length=0;
   for(const p of particles)removeMesh(p.mesh);particles.length=0;
   running=true;paused=false;$('pause-overlay').classList.add('hidden');$('info-overlay').classList.add('hidden');$('touch-controls').style.display='block';$('pause-button').style.display='block';distance=0;coins=0;speed=worldSpeedStart;elapsed=0;lastShownDistance=-1;lastProgressTick=-1;
-  lane=1;laneTarget=1;jumpY=0;jumpV=0;slideTime=0;spawnTimer=.8;powerTimer=9;magnetTime=0;doubleTime=0;shield=0;
+  lane=1;laneTarget=1;jumpY=0;jumpV=0;slideTime=0;hitReact=0;animBlend=0;runPhase=0;spawnTimer=.8;powerTimer=9;magnetTime=0;doubleTime=0;shield=0;
   player.root.position.set(0,0,2.5);player.root.scale.set(1,1,1);
   $('distance').textContent='0 м';$('coins').textContent='0';$('power-status').textContent='';
   $('overlay').classList.add('hidden');$('touch-hint').style.opacity='1';
 }
 function endRun() {
   if(!running)return;
+  hitReact=.72;hitDirection=(Math.random()<.5?-1:1);
   running=false;paused=false;
   const earnedXP=Math.floor(distance/10)+coins*3;xp+=earnedXP;store.set('or3d_xp',xp);saveDaily();
   $('pause-overlay').classList.add('hidden');$('touch-controls').style.display='none';$('pause-button').style.display='none';
@@ -1277,6 +1317,8 @@ function animate() {
     if(shownDistance!==lastShownDistance){$('distance').textContent=shownDistance+' м';lastShownDistance=shownDistance}
     if((elapsed*10|0)!==lastProgressTick){$('progress').style.width=(distance%500)/5+'%';lastProgressTick=(elapsed*10|0)}
     lane=THREE.MathUtils.damp(lane, laneTarget, 14, dt);
+    runPhase+=dt*(10+speed*.22);
+    animBlend=THREE.MathUtils.damp(animBlend,slideTime>0?2:jumpY>.05?1:0,12,dt);
     player.root.position.x=THREE.MathUtils.damp(player.root.position.x,lanes[laneTarget],14,dt);
     jumpV-=25*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;
     slideTime=Math.max(0,slideTime-dt);
@@ -1284,7 +1326,7 @@ function animate() {
     player.root.scale.y=THREE.MathUtils.damp(player.root.scale.y,slideTime>0?.58:1,18,dt);
     player.root.rotation.z=THREE.MathUtils.damp(player.root.rotation.z,(lanes[laneTarget]-player.root.position.x)*-.06,9,dt);
     if(jumpY<.05&&slideTime<=0) {
-      const stride=Math.sin(t*(10+speed*.22));
+      const stride=Math.sin(runPhase);
       player.legs[0].rotation.x=stride*.72;
       player.legs[1].rotation.x=-stride*.72;
       player.arms[0].rotation.x=-stride*.58-.12;
@@ -1325,7 +1367,7 @@ function animate() {
     spawnTimer-=dt;powerTimer-=dt;
     if(spawnTimer<=0) {
       const rowZ=-96,r=Math.random();
-      const obstacleType=r<.27?'train':r<.43?'barrier':r<.58?'slide':r<.71?'crate':r<.82?'bin':r<.91?'spikes':'pothole';
+      const obstacleType=r<.23?'train':r<.38?'barrier':r<.51?'slide':r<.63?'crate':r<.72?'bin':r<.81?'spikes':r<.89?'pothole':r<.95?'signal':'cart';
       const firstLane=Math.floor(Math.random()*3);
       const secondLane=(firstLane+1+Math.floor(Math.random()*2))%3;
       addObstacle(obstacleType,firstLane,rowZ);
@@ -1333,7 +1375,7 @@ function animate() {
       const pairChance=THREE.MathUtils.clamp((elapsed-12)/95,0,.48);
       const blocked=[firstLane];
       if(Math.random()<pairChance&&obstacleType!=='train') {
-        const types=['barrier','crate','bin','spikes','pothole'];
+        const types=['barrier','crate','bin','spikes','pothole','signal','cart'];
         const secondType=types[Math.floor(Math.random()*types.length)];
         addObstacle(secondType,secondLane,rowZ);
         blocked.push(secondLane);
@@ -1350,9 +1392,10 @@ function animate() {
       const same=Math.abs(player.root.position.x-lanes[o.lane])<1.05;
       const dz=Math.abs(o.mesh.position.z-player.root.position.z);
       if(same&&dz<(o.type==='train'?7.6:1.0)) {
-        const safe=o.type==='slide'?slideTime>0:o.type==='barrier'?jumpY>1.18:o.type==='crate'||o.type==='bin'?jumpY>1.55:o.type==='pothole'?jumpY>.9:o.type==='spikes'?jumpY>1.25:o.type==='train'?false:jumpY>1.45;
+        const safe=o.type==='slide'||o.type==='signal'?slideTime>0:o.type==='barrier'?jumpY>1.18:o.type==='crate'||o.type==='bin'?jumpY>1.55:o.type==='pothole'?jumpY>.9:o.type==='spikes'?jumpY>1.25:o.type==='cart'?jumpY>.95:o.type==='train'?false:jumpY>1.45;
         if(!safe) {
-          if(shield>0){shield--;o.mesh.position.z=19;burst(player.root.position.x,1,2.5,0x55eaff,22);$('power-status').textContent='ЩИТ: '+shield}
+          hitReact=.48;hitDirection=player.root.position.x<lanes[o.lane]?-1:1;
+          if(shield>0){shield--;o.mesh.position.z=19;player.root.rotation.z=hitDirection*.24;burst(player.root.position.x,1,2.5,0x55eaff,22);$('power-status').textContent='ЩИТ: '+shield;if(vibrationEnabled&&navigator.vibrate)navigator.vibrate([18,20,35])}
           else {if(vibrationEnabled&&navigator.vibrate)navigator.vibrate([35,25,55]);burst(player.root.position.x,1,2.5,0xff5264,18);endRun();break}
         }
       }
@@ -1382,6 +1425,17 @@ function animate() {
       if(p.life<=0){removeMesh(p.mesh);particles.splice(i,1)}
     }
     if(shake>0)shake=Math.max(0,shake-dt);
+  }
+  if(hitReact>0) {
+    hitReact=Math.max(0,hitReact-dt);
+    const k=hitReact/.72;
+    player.root.rotation.z=THREE.MathUtils.damp(player.root.rotation.z,hitDirection*.34*k,18,dt);
+    player.root.rotation.x=THREE.MathUtils.damp(player.root.rotation.x,.22*k,15,dt);
+    player.legs[0].rotation.x=THREE.MathUtils.damp(player.legs[0].rotation.x,-.8*k,15,dt);
+    player.legs[1].rotation.x=THREE.MathUtils.damp(player.legs[1].rotation.x,.65*k,15,dt);
+    player.arms[0].rotation.x=THREE.MathUtils.damp(player.arms[0].rotation.x,-1.15*k,15,dt);
+    player.arms[1].rotation.x=THREE.MathUtils.damp(player.arms[1].rotation.x,-1.15*k,15,dt);
+    player.root.position.x+=hitDirection*k*.012;
   }
   const followX=player.root.position.x*.42;
   camera.position.x=THREE.MathUtils.damp(camera.position.x,followX,5.5,dt);
