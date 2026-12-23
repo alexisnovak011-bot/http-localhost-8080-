@@ -52,3 +52,9 @@ button span{float:right;font-size:20px;line-height:12px}
 .close-btn{position:absolute;right:14px;top:12px;width:34px;height:34px;margin:0;padding:0;border-radius:50%;background:#ffffff18;color:#fff;font-size:22px;box-shadow:none}
 @media(max-width:760px){.pause-button{display:block}.touch-controls{display:block}}
 @media(max-width:380px){.menu-actions{gap:5px}.secondary-btn{font-size:8px;padding:11px 3px}.touch-controls button{width:47px;height:47px}.touch-controls button[data-control="right"]{left:69px}.touch-controls button[data-control="slide"]{right:69px}}
+
+.progress-summary{padding:11px 13px;border:1px solid #46d8ed55;border-radius:12px;background:linear-gradient(110deg,#0d3d50dd,#142b43dd);color:#e4fbff;font-size:11px;font-weight:900;letter-spacing:1px;text-align:center}
+.info-row .info-value{display:block;color:#ffdc66;font-size:10px;font-weight:900;letter-spacing:.5px;margin:6px 0}
+.info-row button{width:100%;margin-top:8px}
+.info-row button:disabled{opacity:.52;filter:saturate(.45);cursor:default}
+.info-content{padding:2px 3px 8px}
