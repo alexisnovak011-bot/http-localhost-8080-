@@ -806,7 +806,7 @@ function addDistantBackdrop(g, seed) {
     }
     for(let iz=0;iz<nz;iz++) for(let ix=0;ix<nx;ix++) {
       const a=iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;
-      indices.push(a,c,b,b,c,d);
+      if(side>0) indices.push(a,c,b,b,c,d); else indices.push(a,b,c,b,d,c);
     }
     const hillGeo=new THREE.BufferGeometry();
     hillGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
@@ -834,7 +834,7 @@ function addDistantBackdrop(g, seed) {
     }
     for(let iz=0;iz<fzn;iz++) for(let ix=0;ix<fxn;ix++) {
       const a=iz*(fxn+1)+ix,b=a+1,c=a+fxn+1,d=c+1;
-      farIndices.push(a,c,b,b,c,d);
+      if(side>0) farIndices.push(a,c,b,b,c,d); else farIndices.push(a,b,c,b,d,c);
     }
     const farGeo=new THREE.BufferGeometry();
     farGeo.setAttribute('position',new THREE.Float32BufferAttribute(farPositions,3));
