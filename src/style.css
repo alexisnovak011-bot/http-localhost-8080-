@@ -58,3 +58,5 @@ button span{float:right;font-size:20px;line-height:12px}
 .info-row button{width:100%;margin-top:8px}
 .info-row button:disabled{opacity:.52;filter:saturate(.45);cursor:default}
 .info-content{padding:2px 3px 8px}
+
+.wallet-line{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px;padding:11px 13px;border:1px solid #ffd34f55;border-radius:12px;background:linear-gradient(100deg,#4c3515aa,#172b38dd);color:#f5d98b;font-size:10px;font-weight:900;letter-spacing:1.2px}.wallet-line b{font:900 23px 'Barlow Condensed',sans-serif;color:#ffd34f}.shop-section-title{margin:8px 3px 0;color:#53dff2;font-size:10px;letter-spacing:2px;text-align:left}
