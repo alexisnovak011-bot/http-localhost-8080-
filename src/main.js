@@ -15,7 +15,7 @@ function sixtyFive(){ return 64; }
 camera.position.set(0,5.6,11.8);
 camera.lookAt(0,1.25,-9);
 const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -94,9 +94,11 @@ function addRock(x,z,s){
 for(let z=-280;z<105;z+=10){
  for(const side of [-1,1]){const x=side*(7+Math.random()*10);addTree(x,z+Math.random()*5,.8+Math.random()*.65);if(Math.random()<.5)addRock(side*(5.2+Math.random()*2),z+5,.35+Math.random()*.55);if(Math.random()<.68)addSnowMound(side*(5.5+Math.random()*2),z+7,.6+Math.random()*.9)}
 }
-for(let i=0;i<18;i++){
- const mountain=new THREE.Mesh(new THREE.ConeGeometry(8+Math.random()*12,13+Math.random()*15,5),mat(i%2?0x91aeb2:0x78969f));
- mountain.position.set((Math.random()-.5)*125,5,-95-Math.random()*100);mountain.rotation.y=Math.random()*2;scene.add(mountain);
+for(let i=0;i<24;i++){
+ const radius=8+Math.random()*14,height=14+Math.random()*17,x=(Math.random()-.5)*145,z=-80-Math.random()*145;
+ const mountain=new THREE.Mesh(new THREE.ConeGeometry(radius,height,7),mat(i%2?0x91aeb2:0x78969f,.96));
+ mountain.position.set(x,height*.43,z);mountain.rotation.y=Math.random()*2;mountain.receiveShadow=true;scene.add(mountain);
+ const peak=new THREE.Mesh(new THREE.ConeGeometry(radius*.43,height*.56,7),mats.snow);peak.position.set(x,height*.43+height*.24,z);peak.rotation.y=mountain.rotation.y;scene.add(peak);
 }
 
 
@@ -140,13 +142,25 @@ function addStreetLamp(side,z){
  g.position.set(side*5.1,0,z);scene.add(g);scenery.push(g);
 }
 for(let z=-250;z<100;z+=34)for(const side of [-1,1])addStreetLamp(side,z);
+function addRailSignal(side,z){
+ const g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,3.8,8),mats.metal);pole.position.y=1.9;pole.castShadow=true;g.add(pole);
+ const housing=new THREE.Mesh(new THREE.BoxGeometry(.52,1.05,.34),mat(0x202a31,.55,.35));housing.position.y=3.35;g.add(housing);
+ for(let i=0;i<3;i++){const lamp=new THREE.Mesh(new THREE.CircleGeometry(.13,16),mat(0xffffff,.2,.1,{emissive:i===0?0xff3939:i===1?0xffbd3d:0x45ff8b,emissiveIntensity:.75}));lamp.position.set(0,3.68-i*.32,-.18);g.add(lamp)}
+ g.position.set(side*5.25,0,z);scene.add(g);scenery.push(g);
+}
+for(let z=-210;z<100;z+=84)for(const side of [-1,1])addRailSignal(side,z);
 
 const runner=new THREE.Group();scene.add(runner);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.55,5,9),mats.blue);torso.position.y=1.2;torso.castShadow=true;runner.add(torso);
 const chest=new THREE.Mesh(new THREE.BoxGeometry(.48,.16,.12),mats.cyan);chest.position.set(0,1.42,-.31);runner.add(chest);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.265,18,14),mats.skin);head.position.y=1.94;head.castShadow=true;runner.add(head);
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.28,16,10,0,Math.PI*2,0,Math.PI*.58),mat(0xd8ad48));hair.position.set(0,2.02,.025);runner.add(hair);
-const visor=new THREE.Mesh(new THREE.BoxGeometry(.43,.12,.1),mats.visor);visor.position.set(0,1.98,-.235);runner.add(visor);
+const face=new THREE.Mesh(new THREE.SphereGeometry(.205,16,12),mat(0xe5b38f,.84));face.scale.set(1,.82,.72);face.position.set(0,1.91,-.205);runner.add(face);
+const eyeMat=mat(0x18202a,.35),eyeWhite=mat(0xf4eee4,.38);
+for(const x of [-.082,.082]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.028,8,6),eyeWhite);eye.position.set(x,1.96,-.365);runner.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),eyeMat);pupil.position.set(x,1.96,-.389);runner.add(pupil)}
+const visor=new THREE.Mesh(new THREE.BoxGeometry(.43,.12,.1),mats.visor);visor.position.set(0,2.025,-.235);runner.add(visor);
+const jacketFront=new THREE.Mesh(new THREE.BoxGeometry(.42,.52,.025),mat(0x3e6680,.72));jacketFront.position.set(0,1.23,-.33);runner.add(jacketFront);
+const zip=new THREE.Mesh(new THREE.BoxGeometry(.018,.47,.018),mat(0xb9cbd1,.3,.55));zip.position.set(0,1.23,-.35);runner.add(zip);
 const backpack=new THREE.Mesh(new THREE.BoxGeometry(.47,.55,.23),mats.dark);backpack.position.set(0,1.28,.3);runner.add(backpack);
 const legs=[],arms=[];
 for(const x of [-.2,.2]){
@@ -277,4 +291,4 @@ function animate(){
  renderer.render(scene,camera);
 }
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))});
