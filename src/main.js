@@ -55,7 +55,7 @@ function createAtmosphericSky() {
   return tex;
 }
 scene.background = createAtmosphericSky();
-scene.fog = new THREE.Fog(0xc3d0d0, 68, 245);
+scene.fog = new THREE.Fog(0xc3d0d0, 78, 285);
 const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, .1, 300);
 camera.position.set(0, 5.0, 11.6);
 camera.lookAt(0, 1.25, -11.5);
@@ -80,23 +80,35 @@ renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.24;
-renderer.physicallyCorrectLights = true;
+renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.autoUpdate = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// Bake the procedural sky into an image-based lighting environment for natural
+// reflections on metal, glass, train paint and the PBR materials.
+const environmentBake = new THREE.PMREMGenerator(renderer);
+environmentBake.compileEquirectangularShader();
+const skyEnvironmentTarget = environmentBake.fromEquirectangular(scene.background);
+scene.environment = skyEnvironmentTarget.texture;
+scene.environmentIntensity = .58;
+environmentBake.dispose();
 
-scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x3c3934, 1.82));
-const sun = new THREE.DirectionalLight(0xffe5c8, 3.35);
-sun.position.set(-16, 25, 12);
+scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x454239, 1.55));
+const sun = new THREE.DirectionalLight(0xffe4c4, 3.1);
+sun.position.set(-16, 27, 13);
 sun.castShadow = true;
-sun.shadow.mapSize.set(lowPowerDevice() ? 512 : 2048, lowPowerDevice() ? 512 : 2048);
-sun.shadow.camera.left = -24; sun.shadow.camera.right = 24;
-sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
-sun.shadow.camera.far = 110; sun.shadow.bias = -.0002;
+sun.shadow.mapSize.set(lowPowerDevice() ? 768 : 2048, lowPowerDevice() ? 768 : 2048);
+sun.shadow.camera.left = -17; sun.shadow.camera.right = 17;
+sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -13;
+sun.shadow.camera.near = .5; sun.shadow.camera.far = 95;
+sun.shadow.bias = -.00012;
+sun.shadow.normalBias = .025;
+sun.shadow.radius = 3;
 scene.add(sun);
-const fill = new THREE.DirectionalLight(0x8bc9ec, 1.12);
-fill.position.set(12, 9, -24); scene.add(fill);
+const fill = new THREE.DirectionalLight(0x91c9e8, .82);
+fill.position.set(12, 10, -24); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffd9ad, .42);
+rim.position.set(2, 8, 18); scene.add(rim);
 
 const material = (color, roughness=.8, metalness=0, extra={}) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -357,6 +369,8 @@ let elapsed = 0, spawnTimer = 1.1, powerTimer = 10, magnetTime = 0, shield = 0;
 let swipe = null, shake = 0;
 const clock = new THREE.Clock();
 const segments = [], obstacles = [], pickups = [], particles = [];
+// Shared foliage buffers must survive recycling of any individual world segment.
+const sharedGeometries = new WeakSet();
 const segmentLength = 48, segmentCount = 12;
 
 function box(parent, w, h, d, mat, x, y, z, cast=true) {
@@ -523,8 +537,10 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
     geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
     geo.setIndex(indices);geo.computeVertexNormals();
     addLushTree.leafGeo=geo;
+    sharedGeometries.add(geo);
     addLushTree.leafMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0,side:THREE.DoubleSide});
-    addLushTree.branchGeo=new THREE.CylinderGeometry(.012,.065,1,6,1);
+    addLushTree.branchGeo=new THREE.CylinderGeometry(.012,.065,1,8,2);
+    sharedGeometries.add(addLushTree.branchGeo);
   }
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.115*scale,.29*scale,3.8*scale,12,3),mats.bark);
   trunk.position.y=1.9*scale;trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
@@ -774,14 +790,19 @@ function addDistantBackdrop(g, seed) {
       patch.scale.set(sx,sz,1);
       patch.receiveShadow=false;patch.castShadow=false;g.add(patch);
     }
-    const positions=[],indices=[],uvs=[],nx=18,nz=18;
+    const positions=[],indices=[],uvs=[],colors=[],nx=28,nz=22;
+    const hillColor=new THREE.Color();
     for(let iz=0;iz<=nz;iz++) for(let ix=0;ix<=nx;ix++) {
       const u=ix/nx,v=iz/nz;
-      const x=side*(29+u*43),z=-24+v*48;
-      const ridge=2.2+Math.sin(u*5.4+seed*.7)*2.1+Math.sin(v*8.2+seed)*1.05+
-        Math.sin((u+v)*13+seed*.3)*.48;
-      positions.push(x,-.35+Math.max(0,ridge)*Math.sin(u*Math.PI*.82),z);
-      uvs.push(u*5,v*5);
+      const x=side*(27+u*48),z=-24+v*48;
+      const ridge=3.0+Math.sin(u*5.4+seed*.7)*2.65+Math.sin(v*8.2+seed)*1.25+
+        Math.sin((u+v)*13+seed*.3)*.72+Math.sin((u*2-v)*21+seed)*.24;
+      const height=Math.max(0,ridge)*Math.sin(u*Math.PI*.86);
+      positions.push(x,-.35+height,z);
+      uvs.push(u*7,v*7);
+      const altitude=THREE.MathUtils.clamp(height/7,0,1);
+      hillColor.setHSL(.29-altitude*.12,.22-altitude*.07,.30+altitude*.19);
+      colors.push(hillColor.r,hillColor.g,hillColor.b);
     }
     for(let iz=0;iz<nz;iz++) for(let ix=0;ix<nx;ix++) {
       const a=iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;
@@ -789,11 +810,38 @@ function addDistantBackdrop(g, seed) {
     }
     const hillGeo=new THREE.BufferGeometry();
     hillGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    hillGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
     hillGeo.setIndex(indices);
     hillGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
     hillGeo.computeVertexNormals();
-    const hill=new THREE.Mesh(hillGeo,mats.distantGround);
+    if(!addDistantBackdrop.hillMaterial) addDistantBackdrop.hillMaterial=
+      new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.98,metalness:0});
+    const hill=new THREE.Mesh(hillGeo,addDistantBackdrop.hillMaterial);
     hill.receiveShadow=false;hill.castShadow=false;g.add(hill);
+
+    // Distant mountain silhouettes rise behind the nearer foothills and fade into fog.
+    const farPositions=[],farColors=[],farIndices=[],fxn=18,fzn=14;
+    for(let iz=0;iz<=fzn;iz++) for(let ix=0;ix<=fxn;ix++) {
+      const u=ix/fxn,v=iz/fzn;
+      const x=side*(68+u*37),z=-24+v*48;
+      const peak=Math.pow(Math.max(0,Math.sin(u*Math.PI*2.7+seed*.31)*.72+
+        Math.sin(u*8.1+v*3.4+seed)*.28),1.25);
+      const height=5.5+peak*(10+Math.sin(v*5+seed)*2.2);
+      farPositions.push(x,height-.5,z);
+      const snowTint=THREE.MathUtils.clamp((height-13)/5,0,.32);
+      hillColor.setRGB(.25+snowTint,.34+snowTint,.32+snowTint*1.1);
+      farColors.push(hillColor.r,hillColor.g,hillColor.b);
+    }
+    for(let iz=0;iz<fzn;iz++) for(let ix=0;ix<fxn;ix++) {
+      const a=iz*(fxn+1)+ix,b=a+1,c=a+fxn+1,d=c+1;
+      farIndices.push(a,c,b,b,c,d);
+    }
+    const farGeo=new THREE.BufferGeometry();
+    farGeo.setAttribute('position',new THREE.Float32BufferAttribute(farPositions,3));
+    farGeo.setAttribute('color',new THREE.Float32BufferAttribute(farColors,3));
+    farGeo.setIndex(farIndices);farGeo.computeVertexNormals();
+    const farMountains=new THREE.Mesh(farGeo,addDistantBackdrop.hillMaterial);
+    farMountains.castShadow=false;farMountains.receiveShadow=false;g.add(farMountains);
 
     // Distant city blocks now have visible facade grids, lit windows and rooftop equipment.
     // Instancing keeps the extra architectural detail inexpensive on mobile GPUs.
@@ -860,7 +908,9 @@ function addDistantBackdrop(g, seed) {
   }
 }
 function clearGroup(g) {
-  g.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); });
+  g.traverse(o => {
+    if(o.isMesh && o.geometry && !sharedGeometries.has(o.geometry)) o.geometry.dispose();
+  });
   while(g.children.length) g.remove(g.children[0]);
 }
 function buildSegment(g, seed) {
@@ -1178,6 +1228,6 @@ animate();
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(pixelRatio());
-  sun.shadow.mapSize.set(lowPowerDevice() ? 512 : 2048, lowPowerDevice() ? 512 : 2048);
+  sun.shadow.mapSize.set(lowPowerDevice() ? 768 : 2048, lowPowerDevice() ? 768 : 2048);
   sun.shadow.needsUpdate=true;
 });
