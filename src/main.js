@@ -961,12 +961,28 @@ function addRunner() {
   const backpack=box(root,.48,.56,.25,mats.black,0,1.32,.32);
   const legs=[],arms=[];
   for(const x of [-.19,.19]) {
-    const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.45,4,8),pants);
-    leg.position.set(x,.52,0); root.add(leg); legs.push(leg);
-    const foot=box(root,.24,.16,.38,shoe,x,.16,-.1);
-    const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.38,4,8),hoodie);
-    arm.position.set(x*2,1.35,0); root.add(arm); arms.push(arm);
+    const hip=new THREE.Group();hip.position.set(x,.78,0);root.add(hip);
+    const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.125,.48,5,10),pants);
+    leg.position.y=-.24;leg.castShadow=true;hip.add(leg);legs.push(hip);
+    const knee=new THREE.Mesh(new THREE.SphereGeometry(.125,12,10),pants);
+    knee.position.set(0,-.43,-.015);hip.add(knee);
+    const foot=new THREE.Group();foot.position.set(0,-.61,-.08);hip.add(foot);
+    box(foot,.27,.17,.43,shoe,0,0,-.06);
+    box(foot,.275,.055,.27,mats.black,0,-.065,-.1);
+    const shoulder=new THREE.Group();shoulder.position.set(x*2,1.53,0);root.add(shoulder);
+    const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.38,5,9),hoodie);
+    upper.position.y=-.22;upper.castShadow=true;shoulder.add(upper);
+    box(shoulder,.19,.12,.19,mats.black,0,-.43,-.015);
+    const glove=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),skin);
+    glove.position.set(0,-.53,-.015);shoulder.add(glove);arms.push(shoulder);
   }
+  // Layered street-runner jacket panels, seams and utility details.
+  box(root,.49,.22,.08,mats.blue,0,1.18,-.31);
+  box(root,.055,.52,.06,mats.yellow,-.19,1.32,-.34);
+  box(root,.055,.52,.06,mats.yellow,.19,1.32,-.34);
+  box(root,.38,.07,.07,mats.black,0,1.03,-.31);
+  box(root,.16,.25,.04,mats.black,-.23,1.22,-.31);
+  box(root,.16,.25,.04,mats.black,.23,1.22,-.31);
   root.position.set(0,0,2.5); scene.add(root);
   return {root,legs,arms,hoodie,pants,cap,shoe};
 }
@@ -1006,9 +1022,23 @@ function addTrain(laneIndex,z) {
     const lamp=new THREE.Mesh(new THREE.CircleGeometry(.14,14),mats.lamp);
     lamp.position.set(xx,1.1,7.02);group.add(lamp);
   }
-  const front=box(group,1.8,.65,.08,mats.black,0,2.1,7.04);
-  const decal=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.0),graffitiMats[Math.floor(Math.random()*3)]);
-  decal.position.set(0,2.25,7.09);group.add(decal);
+  // Detailed driver cab, destination strip and layered headlights.
+  box(group,1.78,.52,.09,mats.black,0,2.55,7.045);
+  const windshield=box(group,1.48,.34,.035,mats.glass,0,2.58,7.105);
+  windshield.castShadow=false;
+  box(group,.9,.13,.04,mats.yellow,0,3.12,7.08,false);
+  for(const xx of [-.78,.78]) {
+    const lamp=new THREE.Mesh(new THREE.CircleGeometry(.105,16),mats.lamp);
+    lamp.position.set(xx,1.35,7.105);group.add(lamp);
+    const lower=new THREE.Mesh(new THREE.CircleGeometry(.07,12),mats.yellow);
+    lower.position.set(xx,.95,7.11);group.add(lower);
+  }
+  const decal=new THREE.Mesh(new THREE.PlaneGeometry(1.45,.42),graffitiMats[Math.floor(Math.random()*3)]);
+  decal.position.set(0,1.83,7.105);group.add(decal);
+  for(const zz of [-1.25,1.25]) {
+    box(group,.045,1.65,.035,mats.black,-1.205,1.95,zz,false);
+    box(group,.045,1.65,.035,mats.black,1.205,1.95,zz,false);
+  }
   group.position.set(x,0,z);scene.add(group);
   obstacles.push({mesh:group,type:'train',lane:laneIndex,z});
 }
@@ -1021,10 +1051,16 @@ function addObstacle(type,laneIndex,z) {
     box(group,2.2,.14,.48,mats.red,0,1.04,0);
     for(const side of [-1,1]) box(group,.18,.28,.2,mats.steel,side*.85,.14,0);
   } else if(type==='slide') {
-    box(group,2.25,.18,.3,mats.yellow,0,1.0,0);
-    box(group,.18,1.3,.22,mats.steel,-1.0,.62,0);
-    box(group,.18,1.3,.22,mats.steel,1.0,.62,0);
-    for(let i=-1;i<=1;i++) box(group,.34,.12,.34,mats.black,i*.65,1.02,.02);
+    // Low gantry with a clearly visible opening for the slide-under manoeuvre.
+    box(group,2.35,.2,.34,mats.yellow,0,1.08,0);
+    box(group,.2,1.55,.28,mats.steel,-1.04,.76,0);
+    box(group,.2,1.55,.28,mats.steel,1.04,.76,0);
+    box(group,2.42,.09,.38,mats.red,0,1.22,.02);
+    for(let i=-2;i<=2;i++) {
+      const stripe=box(group,.22,.2,.025,mats.black,i*.45,1.08,-.19);
+      stripe.rotation.z=-.25;
+    }
+    box(group,.42,.12,.42,mats.black,0,.2,0);
   } else if(type==='crate') {
     box(group,1.45,1.35,1.15,mats.woodAlt,0,.72,0);
     for(let i=-1;i<=1;i++) box(group,.08,1.4,1.2,mats.yellow,i*.52,.72,.01);
@@ -1213,10 +1249,30 @@ function animate() {
     player.root.scale.y=THREE.MathUtils.damp(player.root.scale.y,slideTime>0?.58:1,18,dt);
     player.root.rotation.z=THREE.MathUtils.damp(player.root.rotation.z,(lanes[laneTarget]-player.root.position.x)*-.06,9,dt);
     if(jumpY<.05&&slideTime<=0) {
-      player.legs[0].rotation.x=Math.sin(t*13)*.58;
-      player.legs[1].rotation.x=-player.legs[0].rotation.x;
-      player.arms[0].rotation.x=-player.legs[0].rotation.x*.65;
-      player.arms[1].rotation.x=-player.legs[1].rotation.x*.65;
+      const stride=Math.sin(t*(10+speed*.22));
+      player.legs[0].rotation.x=stride*.72;
+      player.legs[1].rotation.x=-stride*.72;
+      player.arms[0].rotation.x=-stride*.58-.12;
+      player.arms[1].rotation.x=stride*.58-.12;
+      player.root.position.y=jumpY+Math.abs(stride)*.045;
+      player.root.rotation.x=THREE.MathUtils.damp(player.root.rotation.x,-.045,8,dt);
+      player.root.rotation.y=THREE.MathUtils.damp(player.root.rotation.y,(lanes[laneTarget]-player.root.position.x)*.055,8,dt);
+    } else {
+      const air=THREE.MathUtils.clamp(jumpY/1.5,0,1);
+      player.legs[0].rotation.x=THREE.MathUtils.damp(player.legs[0].rotation.x,-.65*air,12,dt);
+      player.legs[1].rotation.x=THREE.MathUtils.damp(player.legs[1].rotation.x,.42*air,12,dt);
+      player.arms[0].rotation.x=THREE.MathUtils.damp(player.arms[0].rotation.x,-.9*air,10,dt);
+      player.arms[1].rotation.x=THREE.MathUtils.damp(player.arms[1].rotation.x,-.9*air,10,dt);
+      player.root.rotation.x=THREE.MathUtils.damp(player.root.rotation.x,-.12*air,9,dt);
+    }
+    if(slideTime>0) {
+      player.legs[0].rotation.x=THREE.MathUtils.damp(player.legs[0].rotation.x,-1.0,14,dt);
+      player.legs[1].rotation.x=THREE.MathUtils.damp(player.legs[1].rotation.x,-1.0,14,dt);
+      player.arms[0].rotation.x=THREE.MathUtils.damp(player.arms[0].rotation.x,-.3,14,dt);
+      player.arms[1].rotation.x=THREE.MathUtils.damp(player.arms[1].rotation.x,-.3,14,dt);
+      player.root.rotation.x=THREE.MathUtils.damp(player.root.rotation.x,.42,12,dt);
+    } else {
+      player.root.rotation.x=THREE.MathUtils.damp(player.root.rotation.x,0,8,dt);
     }
     shadow.position.x=player.root.position.x;
     shadow.scale.setScalar(1-jumpY*.12);
@@ -1233,14 +1289,23 @@ function animate() {
     }
     spawnTimer-=dt;powerTimer-=dt;
     if(spawnTimer<=0) {
-      const li=Math.floor(Math.random()*3);
-      const r=Math.random();
-      addObstacle(r<.43?'train':r<.64?'barrier':r<.82?'slide':r<.93?'crate':'bin',li,-96);
-      // Put the reward trail on a lane that is not blocked by the upcoming obstacle.
-      const rewardChoices=[0,1,2].filter(index=>index!==li);
+      const rowZ=-96,r=Math.random();
+      const obstacleType=r<.34?'train':r<.55?'barrier':r<.74?'slide':r<.88?'crate':'bin';
+      const firstLane=Math.floor(Math.random()*3);
+      const secondLane=(firstLane+1+Math.floor(Math.random()*2))%3;
+      addObstacle(obstacleType,firstLane,rowZ);
+      // Increase challenge gradually while always leaving one lane fully clear.
+      const pairChance=THREE.MathUtils.clamp((elapsed-12)/95,0,.48);
+      const blocked=[firstLane];
+      if(Math.random()<pairChance&&obstacleType!=='train') {
+        const secondType=Math.random()<.5?'barrier':Math.random()<.5?'crate':'bin';
+        addObstacle(secondType,secondLane,rowZ);
+        blocked.push(secondLane);
+      }
+      const rewardChoices=[0,1,2].filter(index=>!blocked.includes(index));
       const rewardLane=rewardChoices[Math.floor(Math.random()*rewardChoices.length)];
-      if(Math.random()<.82)spawnCoinLine(-103,rewardLane,7,Math.random()<.3);
-      spawnTimer=Math.max(.82,1.48-elapsed*.0035)+Math.random()*.32;
+      if(Math.random()<.9)spawnCoinLine(rowZ-7,rewardLane,7,Math.random()<.36);
+      spawnTimer=Math.max(.94,1.62-elapsed*.0038)+Math.random()*.38;
     }
     if(powerTimer<=0){spawnPower(-88);powerTimer=15+Math.random()*10}
     for(let i=obstacles.length-1;i>=0;i--) {
