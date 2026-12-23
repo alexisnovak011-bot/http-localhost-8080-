@@ -16,9 +16,21 @@ camera.position.set(0, 5.0, 11.6);
 camera.lookAt(0, 1.25, -11.5);
 
 const mobile = () => innerWidth < 760;
-const lowPowerDevice = () => mobile() && ((navigator.hardwareConcurrency || 4) <= 6 || (devicePixelRatio || 1) >= 2.7);
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPowerDevice(), powerPreference: 'high-performance' });
-const pixelRatio = () => Math.min(devicePixelRatio || 1, lowPowerDevice() ? 1.05 : mobile() ? 1.35 : 1.7);
+// Keep a conservative profile for genuinely weak phones; do not classify every modern
+// high-DPI phone as low-end solely because its display has a dense pixel grid.
+const lowPowerDevice = () => mobile() && (
+  (navigator.hardwareConcurrency || 4) <= 4 ||
+  (navigator.deviceMemory || 4) <= 3
+);
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: !lowPowerDevice(),
+  powerPreference: 'high-performance'
+});
+const pixelRatio = () => Math.min(
+  devicePixelRatio || 1,
+  lowPowerDevice() ? 1 : mobile() ? 1.5 : 2
+);
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -66,7 +78,12 @@ const mats = {
 const loader = new THREE.TextureLoader();
 const textureRoot = import.meta.env.BASE_URL + 'textures/';
 // Consistent high-quality filtering for downloaded PBR maps and generated fallback maps.
-const textureAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), lowPowerDevice() ? 4 : mobile() ? 8 : 16);
+// Anisotropic filtering is expensive on entry-level mobile GPUs; keep mipmaps
+// enabled there to avoid shimmer, but reserve high anisotropy for stronger devices.
+const textureAnisotropy = Math.min(
+  renderer.capabilities.getMaxAnisotropy(),
+  lowPowerDevice() ? 1 : mobile() ? 8 : 16
+);
 function configureTexture(tex, color=false, rx=1, ry=1) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(rx, ry);
