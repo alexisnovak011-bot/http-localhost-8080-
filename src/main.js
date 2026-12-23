@@ -1449,7 +1449,7 @@ function animate(now=0) {
   if(now-lastFrameTime<frameInterval)return;
   lastFrameTime=now;
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
-  qualitySampleTime+=dt;qualityFrames++;
+  if(running){qualitySampleTime+=dt;qualityFrames++;}
   if(qualitySampleTime>=2.5){
     const fps=qualityFrames/qualitySampleTime;
     const previous=adaptiveScale;
