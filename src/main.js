@@ -557,6 +557,26 @@ function addTrack(g, center) {
     }
     covers.instanceMatrix.needsUpdate=true;covers.castShadow=false;covers.receiveShadow=false;g.add(covers);
   }
+  // Drainage channels outside the cable troughs, with repeated steel grates.
+  for(const side of [-1,1]) {
+    const drainX=center+side*1.62;
+    box(g,.16,.13,48,mats.concreteAltA,drainX,.065,0,false);
+    box(g,.2,.035,48,mats.black,drainX,.145,0,false);
+    const grateGeo=cachedGeometry('track-drain-grate',()=>new THREE.BoxGeometry(.24,.045,.16));
+    const grates=new THREE.InstancedMesh(grateGeo,mats.steel,30);
+    for(let n=0;n<30;n++) {
+      d.position.set(drainX,.18,-23.2+n*1.6);
+      d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();grates.setMatrixAt(n,d.matrix);
+    }
+    grates.instanceMatrix.needsUpdate=true;grates.castShadow=false;grates.receiveShadow=false;g.add(grates);
+    const drainRibGeo=cachedGeometry('track-drain-rib',()=>new THREE.BoxGeometry(.035,.055,.12));
+    const ribs=new THREE.InstancedMesh(drainRibGeo,mats.oxidized,60);
+    for(let n=0;n<30;n++) for(const across of [-.075,.075]) {
+      d.position.set(drainX+across,.205,-23.2+n*1.6);
+      d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();ribs.setMatrixAt(n*2+(across>0?1:0),d.matrix);
+    }
+    ribs.instanceMatrix.needsUpdate=true;ribs.castShadow=false;g.add(ribs);
+  }
   // Paired trackside signal posts with stacked aspects and protective hoods.
   for(const side of [-1,1]) {
     const sx=center+side*2.02;
