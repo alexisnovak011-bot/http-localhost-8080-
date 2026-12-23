@@ -1861,9 +1861,9 @@ let lastFrameTime=0,qualitySampleTime=0,qualityFrames=0;
 function animate(now=0) {
   requestAnimationFrame(animate);
   if(document.hidden){clock.getDelta();lastFrameTime=0;return}
-  // Run at 60 FPS on capable phones; reserve a stable 30 FPS profile for
-  // devices with very limited CPU/GPU memory.
-  const frameInterval=running?(lowPowerDevice()?1000/30:1000/60):1000/30;
+  // Let requestAnimationFrame follow the display refresh rate (including 90/120 Hz).
+  // Only genuinely low-power phones are capped at 30 FPS to avoid unstable frame pacing.
+  const frameInterval=running?(lowPowerDevice()?1000/30:0):1000/30;
   if(now-lastFrameTime<frameInterval)return;
   lastFrameTime=now;
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
