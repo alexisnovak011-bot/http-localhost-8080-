@@ -13,7 +13,7 @@ const scene = new THREE.Scene();
 // soft cloud banks, a warm sun halo and a cooler horizon for real depth.
 function createAtmosphericSky() {
   const canvas = document.createElement('canvas');
-  canvas.width = 2048; canvas.height = 1024;
+  canvas.width = mobile() ? 1024 : 2048; canvas.height = mobile() ? 512 : 1024;
   const ctx = canvas.getContext('2d');
   const sky = ctx.createLinearGradient(0, 0, 0, 1024);
   sky.addColorStop(0, '#244c70');
@@ -69,35 +69,40 @@ const lowPowerDevice = () => mobile() && (
 );
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: !lowPowerDevice(),
+  // Avoid costly multisampling on phones; the reduced render scale is smoother.
+  antialias: !mobile() && !lowPowerDevice(),
   powerPreference: 'high-performance'
 });
 const pixelRatio = () => Math.min(
   devicePixelRatio || 1,
-  lowPowerDevice() ? 1 : mobile() ? 2.5 : 2.5
+  lowPowerDevice() ? 1 : mobile() ? 1.5 : 2
 );
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.autoUpdate = true;
+// Real-time shadow maps are a major GPU cost on mobile. Keep them on desktop.
+renderer.shadowMap.enabled = !mobile();
+renderer.shadowMap.autoUpdate = !mobile();
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // Bake the procedural sky into an image-based lighting environment for natural
 // reflections on metal, glass, train paint and the PBR materials.
-const environmentBake = new THREE.PMREMGenerator(renderer);
-environmentBake.compileEquirectangularShader();
-const skyEnvironmentTarget = environmentBake.fromEquirectangular(scene.background);
-scene.environment = skyEnvironmentTarget.texture;
-scene.environmentIntensity = .58;
-environmentBake.dispose();
+// PMREM reflection baking is expensive at startup on mobile GPUs; desktop keeps it.
+if (!mobile()) {
+  const environmentBake = new THREE.PMREMGenerator(renderer);
+  environmentBake.compileEquirectangularShader();
+  const skyEnvironmentTarget = environmentBake.fromEquirectangular(scene.background);
+  scene.environment = skyEnvironmentTarget.texture;
+  scene.environmentIntensity = .58;
+  environmentBake.dispose();
+}
 
 scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x454239, 1.55));
 const sun = new THREE.DirectionalLight(0xffe4c4, 3.1);
 sun.position.set(-16, 27, 13);
-sun.castShadow = true;
-sun.shadow.mapSize.set(lowPowerDevice() ? 768 : 2048, lowPowerDevice() ? 768 : 2048);
+sun.castShadow = !mobile();
+sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -17; sun.shadow.camera.right = 17;
 sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -13;
 sun.shadow.camera.near = .5; sun.shadow.camera.far = 95;
@@ -156,7 +161,7 @@ const textureRoot = import.meta.env.BASE_URL + 'textures/';
 // enabled there to avoid shimmer, but reserve high anisotropy for stronger devices.
 const textureAnisotropy = Math.min(
   renderer.capabilities.getMaxAnisotropy(),
-  lowPowerDevice() ? 1 : 16
+  lowPowerDevice() ? 1 : mobile() ? 4 : 8
 );
 function configureTexture(tex, color=false, rx=1, ry=1) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -212,7 +217,7 @@ function pbr(id, target, rx=1, ry=1, bump=.55) {
 // High-resolution procedural PBR fallback: remains available even when remote
 // CC0 texture downloads are temporarily unavailable.
 function fallbackSurface(base, seed, mode='surface') {
-  const size=512, c=document.createElement('canvas');c.width=size;c.height=size;
+  const size=mobile() ? 256 : 384, c=document.createElement('canvas');c.width=size;c.height=size;
   const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle=base;g.fillRect(0,0,size,size);
   let s=(seed*2654435761)>>>0;
   const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
@@ -324,41 +329,8 @@ pbr('Metal024', mats.rust, 1, 1, .54);
 pbr('Metal063', mats.oxidized, 1, 1, .48);
 pbr('PaintedMetal006', mats.paintedMetal, 1, 1, .38);
 
-// Alternate but still correctly typed surface sets for environment variation.
-pbr('Asphalt033', mats.asphaltAlt, 1, 1, .34);
-pbr('Bricks060', mats.brickAltA, 1, 1, .44);
-pbr('Bricks097', mats.brickAltB, 1, 1, .44);
-pbr('Concrete034', mats.concreteAltA, 1, 1, .38);
-pbr('Concrete048', mats.concreteAltB, 1, 1, .38);
-pbr('CorrugatedSteel009', mats.corrugated, 1, 1, .34);
-pbr('Facade021A', mats.facadeA, 1, 1, .32);
-pbr('Facade022A', mats.facadeB, 1, 1, .34);
-pbr('Facade025A', mats.facadeC, 1, 1, .34);
-pbr('Grass004', mats.grassAltA, 1, 1, .48);
-pbr('Grass005', mats.grassAltB, 1, 1, .48);
-pbr('Ground054', mats.dirt, 1, 1, .52);
-pbr('Ground080', mats.groundAltB, 1, 1, .52);
-pbr('Ground106', mats.groundAltC, 1, 1, .52);
-pbr('Ground109', mats.soil, 1, 1, .52);
-pbr('Ground110', mats.groundAltE, 1, 1, .52);
-pbr('Ground111', mats.distantGround, 1, 1, .48);
-pbr('Metal049A', mats.metalAlt, 1, 1, .42);
-pbr('MetalWalkway014', mats.walkway, 1, 1, .38);
-pbr('Plaster001', mats.plasterAltA, 1, 1, .3);
-pbr('Plaster007', mats.plasterAltB, 1, 1, .3);
-pbr('Road012A', mats.roadAlt, 1, 1, .3);
-pbr('Rust009', mats.rustAlt, 1, 1, .52);
-pbr('Wood097', mats.woodAltA, 1, 1, .42);
-pbr('Wood098', mats.woodAltB, 1, 1, .42);
-
-// Dedicated foliage scans are kept off the stylized instanced leaf cards:
-// their photographed backgrounds must not turn each leaf into a square tile.
-pbr('Foliage001', mats.foliage, 1, 1, .3);
-pbr('Foliage002', mats.foliageDeep, 1, 1, .3);
-pbr('Leaf001', mats.foliageLight, 1, 1, .25);
-pbr('ScatteredLeaves001', mats.forestFloor, 1, 1, .42);
-pbr('Plaster006', mats.facadeAltA, 1, 1, .3);
-pbr('Plastic006', mats.rubber, 1, 1, .18);
+// Keep secondary surfaces on their procedural PBR fallbacks. Loading every
+// optional 1K texture set at startup exhausted mobile GPU memory.
 
 
 const lanes = [-2.7, 0, 2.7];
@@ -1228,6 +1200,6 @@ animate();
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(pixelRatio());
-  sun.shadow.mapSize.set(lowPowerDevice() ? 768 : 2048, lowPowerDevice() ? 768 : 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.needsUpdate=true;
 });
