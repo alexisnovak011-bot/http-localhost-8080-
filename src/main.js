@@ -732,11 +732,13 @@ function addDistantBackdrop(g, seed) {
     // Distant conifer silhouettes break the skyline and connect the city to parks.
     const treeGeo=new THREE.ConeGeometry(1,1,7,1);
     const treeLine=new THREE.InstancedMesh(treeGeo,addDistantBackdrop.treeMat,15);
-    const d=new THREE.Object3D();
+    const treeDummy=new THREE.Object3D();
     for(let i=0;i<15;i++) {
       const x=side*(20+rnd()*27),z=-24+rnd()*48,h=3.5+rnd()*5.5;
-      d.position.set(x,h*.48-.2,z);d.scale.set(.9+rnd()*.7,h,.9+rnd()*.7);
-      d.rotation.y=rnd()*Math.PI;d.updateMatrix();treeLine.setMatrixAt(i,d.matrix);
+      treeDummy.position.set(x,h*.48-.2,z);
+      treeDummy.scale.set(.9+rnd()*.7,h,.9+rnd()*.7);
+      treeDummy.rotation.y=rnd()*Math.PI;treeDummy.updateMatrix();
+      treeLine.setMatrixAt(i,treeDummy.matrix);
     }
     treeLine.instanceMatrix.needsUpdate=true;treeLine.castShadow=false;treeLine.receiveShadow=false;g.add(treeLine);
   }
