@@ -535,10 +535,11 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
     const geo=new THREE.BufferGeometry(), positions=[],indices=[];
     const rows=4,cols=2;
     for(let r=0;r<=rows;r++) {
-      const t=r/rows, half=Math.pow(Math.sin(Math.PI*t),.8)*.34;
+      const t=r/rows, half=Math.pow(Math.sin(Math.PI*t),.82)*.43;
       for(let k=0;k<=cols;k++) {
         const across=k/cols*2-1;
-        positions.push(across*half,t,.045*Math.sin(Math.PI*t)*(1-Math.abs(across)));
+        // A deeper central rib gives the leaf cards a softly cupped, less flat silhouette.
+        positions.push(across*half,t,.08*Math.sin(Math.PI*t)*(1-Math.abs(across)));
       }
     }
     for(let r=0;r<rows;r++) for(let k=0;k<cols;k++) {
@@ -587,8 +588,8 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
 
   // Dense lower canopy: foliage is deliberately distributed through the
   // underside and around branch junctions, not only on the top shell.
-  const leafCount=760;
-  const lowerLeafCount=440;
+  const leafCount=840;
+  const lowerLeafCount=500;
   const leaves=new THREE.InstancedMesh(addLushTree.leafGeo,addLushTree.leafMat,leafCount);
   leaves.frustumCulled=false;
   const color=new THREE.Color();
@@ -612,8 +613,8 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
     dummy.position.set(px,py,pz);
     const direction=new THREE.Vector3(nx*.86+(rnd()-.5)*.34,.2+rnd()*.62,nz*.86+(rnd()-.5)*.34).normalize();
     dummy.quaternion.setFromUnitVectors(up,direction);
-    const length=(i<lowerLeafCount?.29+rnd()*.24:.24+rnd()*.22)*scale;
-    dummy.scale.set(length*(.62+rnd()*.35),length,.9+rnd()*.45);
+    const length=(i<lowerLeafCount?.30+rnd()*.25:.25+rnd()*.23)*scale;
+    dummy.scale.set(length*(.76+rnd()*.38),length,.95+rnd()*.5);
     dummy.rotateY(rnd()*Math.PI*2);
     dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);
     color.setHSL(.275+rnd()*.045,.42+rnd()*.2,.25+rnd()*.29+(ny>0?.045:0));
