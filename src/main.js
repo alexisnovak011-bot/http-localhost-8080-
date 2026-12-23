@@ -5,6 +5,10 @@ import './style.css';
 await RAPIER.init();
 
 const $ = id => document.getElementById(id);
+const storage={
+ get(key,fallback='0'){try{return localStorage.getItem(key)??fallback}catch{return fallback}},
+ set(key,value){try{localStorage.setItem(key,String(value))}catch{}}
+};
 const canvas = $('world');
 const scene = new THREE.Scene();
 const physicsWorld = new RAPIER.World({ x: 0, y: -24, z: 0 });
@@ -15,7 +19,8 @@ function sixtyFive(){ return 64; }
 camera.position.set(0,5.6,11.8);
 camera.lookAt(0,1.25,-9);
 const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+const renderPixelRatio=()=>Math.min(devicePixelRatio||1,innerWidth<760?1.1:1.5);
+renderer.setPixelRatio(renderPixelRatio());
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -29,7 +34,8 @@ scene.add(new THREE.HemisphereLight(0xdcecff,0x29313a,1.65));
 const sun = new THREE.DirectionalLight(0xffd5a0,3.0);
 sun.position.set(-12,22,10);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(innerWidth<760?1024:2048,innerWidth<760?1024:2048);
+sun.shadow.camera.far=100;
 sun.shadow.bias = -0.00018;
 sun.shadow.normalBias = 0.035;
 sun.shadow.radius = 3;
@@ -75,6 +81,12 @@ loadPBR("Rock056",mats.rock,2.4,2.4);
 loadPBR("Metal064",mats.metal,2,2);
 loadPBR("Concrete049",mats.concrete,2,2);
 loadPBR("Wood099",mats.bark,2,3);
+const cabinWoodMat=mat(0xffffff,.86);
+loadPBR("Wood099",cabinWoodMat,1,1);
+const foliageSnowMat=mat(0xf1f7fa,.98);
+loadPBR("Snow015",foliageSnowMat,1.2,1.2);
+const cabinSnowMat=mat(0xf1f7fa,.98);
+loadPBR("Snow015",cabinSnowMat,1.6,1.6);
 loadPBR("Bricks113A",mats.building,2,2);
 loadPBR("Snow015",snowMat,34,58);
 loadPBR("Rock056",gravelMat,8,90);
@@ -105,10 +117,10 @@ const scenery=[];
 function addTree(x,z,scale=1){
  const g=new THREE.Group();
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.22*scale,1.7*scale,7),mats.bark); trunk.position.y=.85*scale; trunk.castShadow=true; g.add(trunk);
- for(let i=0;i<4;i++){const radius=(1.32-i*.19)*scale,height=(1.9-i*.08)*scale,y=(1.38+i*.58)*scale;const crown=new THREE.Mesh(new THREE.ConeGeometry(radius,height,9),i%2?mats.leaf2:mats.leaf);crown.position.y=y;crown.castShadow=true;crown.receiveShadow=true;g.add(crown);const cap=new THREE.Mesh(new THREE.ConeGeometry(radius*.83,height*.72,9),mats.snow);cap.position.y=y+.16*scale;cap.castShadow=true;g.add(cap)}
+ for(let i=0;i<4;i++){const radius=(1.32-i*.19)*scale,height=(1.9-i*.08)*scale,y=(1.38+i*.58)*scale;const crown=new THREE.Mesh(new THREE.ConeGeometry(radius,height,9),i%2?mats.leaf2:mats.leaf);crown.position.y=y;crown.castShadow=true;crown.receiveShadow=true;g.add(crown);const cap=new THREE.Mesh(new THREE.ConeGeometry(radius*.83,height*.72,9),foliageSnowMat);cap.position.y=y+.16*scale;cap.castShadow=true;g.add(cap)}
  g.position.set(x,0,z);scene.add(g);scenery.push(g);
 }
-function addSnowMound(x,z,s){const mound=new THREE.Mesh(new THREE.SphereGeometry(1,10,7),snowMat);mound.scale.set(s*1.7,s*.52,s*1.2);mound.position.set(x,s*.2,z);mound.castShadow=true;mound.receiveShadow=true;scene.add(mound);scenery.push(mound)}
+function addSnowMound(x,z,s){const mound=new THREE.Mesh(new THREE.SphereGeometry(1,10,7),foliageSnowMat);mound.scale.set(s*1.7,s*.52,s*1.2);mound.position.set(x,s*.2,z);mound.castShadow=true;mound.receiveShadow=true;scene.add(mound);scenery.push(mound)}
 function addRock(x,z,s){
  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mats.rock);rock.position.set(x,s*.55,z);rock.scale.set(1,.75,1.25);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;scene.add(rock);scenery.push(rock);
 }
@@ -148,17 +160,32 @@ for(let i=0;i<ridge.length;i++){
 
 
 // Snowbound alpine cabins: textured timber walls, metal roofs, masonry chimneys and lit windows.
+function applyPhysicalBoxUV(geometry,w,h,d,tileSize=1.8){
+ const position=geometry.attributes.position,normal=geometry.attributes.normal,uv=geometry.attributes.uv;
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+  const nx=Math.abs(normal.getX(i)),ny=Math.abs(normal.getY(i));
+  let u,v;
+  if(nx>0.5){u=(z+d/2)/tileSize;v=(y+h/2)/tileSize}
+  else if(ny>0.5){u=(x+w/2)/tileSize;v=(z+d/2)/tileSize}
+  else{u=(x+w/2)/tileSize;v=(y+h/2)/tileSize}
+  uv.setXY(i,u,v);
+ }
+ uv.needsUpdate=true;
+}
 function addAlpineCabin(side,z,scale=1){
  const g=new THREE.Group(),w=6.2*scale,d=5.4*scale,h=3.5*scale;
- const walls=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mats.bark);walls.position.y=h/2;walls.castShadow=true;walls.receiveShadow=true;g.add(walls);
+ const wallGeo=new THREE.BoxGeometry(w,h,d);applyPhysicalBoxUV(wallGeo,w,h,d,1.8*scale);
+ const walls=new THREE.Mesh(wallGeo,cabinWoodMat);walls.position.y=h/2;walls.castShadow=true;walls.receiveShadow=true;g.add(walls);
  const foundation=new THREE.Mesh(new THREE.BoxGeometry(w+.35,.42*scale,d+.35),mats.concrete);foundation.position.y=.2*scale;foundation.castShadow=true;g.add(foundation);
- const roofMat=mats.metal,roofSnow=mats.snow;
+ const roofMat=mats.metal,roofSnow=cabinSnowMat;
  for(const sign of [-1,1]){
   const panel=new THREE.Mesh(new THREE.BoxGeometry(w*.62,.18*scale,d*1.22),roofMat);panel.position.set(sign*w*.25,h+.88*scale,0);panel.rotation.z=sign*.55;panel.castShadow=true;panel.receiveShadow=true;g.add(panel);
   const snowCap=new THREE.Mesh(new THREE.BoxGeometry(w*.6,.08*scale,d*1.18),roofSnow);snowCap.position.set(sign*w*.25,h+.99*scale,.02);snowCap.rotation.z=sign*.55;g.add(snowCap);
  }
  const chimney=new THREE.Mesh(new THREE.BoxGeometry(.7*scale,2.1*scale,.75*scale),mats.building);chimney.position.set(w*.27,h+1.25*scale,-d*.22);chimney.castShadow=true;g.add(chimney);
- const door=new THREE.Mesh(new THREE.BoxGeometry(.9*scale,2.05*scale,.12),mats.bark);door.position.set(-w*.24,1.22*scale,d/2+.07);g.add(door);
+ const doorGeo=new THREE.BoxGeometry(.9*scale,2.05*scale,.12);applyPhysicalBoxUV(doorGeo,.9*scale,2.05*scale,.12,1.8*scale);
+ const door=new THREE.Mesh(doorGeo,cabinWoodMat);door.position.set(-w*.24,1.22*scale,d/2+.07);g.add(door);
  const frameMat=mat(0x302a25,.62),windowMat=new THREE.MeshStandardMaterial({color:0xffd49a,emissive:0xffa64c,emissiveIntensity:.85,roughness:.2});
  for(const x of [-w*.28,w*.28]){
   const frame=new THREE.Mesh(new THREE.BoxGeometry(1.05*scale,1.12*scale,.16),frameMat);frame.position.set(x,2.1*scale,d/2+.09);g.add(frame);
@@ -244,8 +271,9 @@ const lanes=[-3,0,3],obstacles=[],coins=[],particles=[],powerups=[];
 let running=false,dist=0,speed=14,elapsed=0,spawnTimer=.9,playerY=0,targetLane=1,coinCount=0,swipe=null,shake=0,slideTimer=0,magnetTimer=0,shieldCharges=0,powerupTimer=9;
 const clock=new THREE.Clock();
 // Localized snowfall particles keep the scene alive without a heavy post-processing pass.
-const snowPositions=new Float32Array(420*3);
-for(let i=0;i<420;i++){snowPositions[i*3]=(Math.random()-.5)*34;snowPositions[i*3+1]=Math.random()*15;snowPositions[i*3+2]=-Math.random()*85+12}
+const snowCount=innerWidth<760?240:420;
+const snowPositions=new Float32Array(snowCount*3);
+for(let i=0;i<snowCount;i++){snowPositions[i*3]=(Math.random()-.5)*34;snowPositions[i*3+1]=Math.random()*15;snowPositions[i*3+2]=-Math.random()*85+12}
 const snowGeometry=new THREE.BufferGeometry();snowGeometry.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
 const snowParticles=new THREE.Points(snowGeometry,new THREE.PointsMaterial({color:0xf5fbff,size:.075,transparent:true,opacity:.72,depthWrite:false,sizeAttenuation:true}));scene.add(snowParticles);
 function spawnObstacle(z){
@@ -287,13 +315,13 @@ function changeLane(dir){if(running)targetLane=THREE.MathUtils.clamp(targetLane+
 function slide(){if(running&&playerY<.12)slideTimer=.9;}
 function finish(){
  if(!running)return;running=false;shake=.35;
- const score=Math.floor(dist),best=Math.max(score,Number(localStorage.getItem('or3d_best')||0));
- localStorage.setItem('or3d_best',best);$('best').textContent=best+' м';$('menu-best').textContent=best+' м';
+ const score=Math.floor(dist),best=Math.max(score,Number(storage.get('or3d_best','0')));
+ storage.set('or3d_best',best);$('best').textContent=best+' м';$('menu-best').textContent=best+' м';
  $('intro').innerHTML='Забег окончен! <b>'+score+' м</b><br>Собрано монет: <b>'+coinCount+'</b>';
  $('play').innerHTML='ЕЩЁ РАЗ <span>↻</span>';$('overlay').classList.remove('hidden');$('touch-hint').style.opacity='0';
  $('flash').classList.add('hit');setTimeout(()=>$('flash').classList.remove('hit'),160);
 }
-function pointerDown(e){swipe={x:e.clientX,y:e.clientY,time:performance.now()}}
+function pointerDown(e){if(!running)return;swipe={x:e.clientX,y:e.clientY,time:performance.now()};try{canvas.setPointerCapture(e.pointerId)}catch{}}
 function pointerUp(e){
  if(!swipe)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
  if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>25)changeLane(dx>0?1:-1);else if(dy < -22)jump();else if(dy > 22)slide();else jump();swipe=null;
@@ -302,12 +330,12 @@ canvas.addEventListener('pointerdown',pointerDown);
 canvas.addEventListener('pointerup',pointerUp);
 canvas.addEventListener('pointercancel',()=>swipe=null);
 $('play').addEventListener('pointerdown',e=>{e.preventDefault();reset()});
-addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp')jump();if(e.code==='ArrowLeft'||e.code==='KeyA')changeLane(-1);if(e.code==='ArrowRight'||e.code==='KeyD')changeLane(1);if(e.code==='ArrowDown'||e.code==='KeyS')slide();if(!running&&e.code==='Enter')reset()});
-$('best').textContent=(localStorage.getItem('or3d_best')||0)+' м';$('menu-best').textContent=$('best').textContent;
+addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'||e.code==='ArrowUp')jump();if(e.code==='ArrowLeft'||e.code==='KeyA')changeLane(-1);if(e.code==='ArrowRight'||e.code==='KeyD')changeLane(1);if(e.code==='ArrowDown'||e.code==='KeyS')slide();if(!running&&e.code==='Enter')reset()});
+$('best').textContent=storage.get('or3d_best','0')+' м';$('menu-best').textContent=$('best').textContent;
 
 function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ const dt=Math.min(clock.getDelta(),.033),t=clock.elapsedTime;
  if(running){
   elapsed+=dt;speed=Math.min(14+elapsed*.25,30);dist+=speed*dt*.8;
   $('distance').textContent=Math.floor(dist)+' м';$('progress').style.width=(dist%500)/5+'%';
@@ -322,14 +350,14 @@ function animate(){
    const o=obstacles[i];o.mesh.position.z+=speed*dt;if(o.type==='barrel')o.mesh.rotation.z+=dt*2;
    if(o.mesh.position.z>8){disposeDynamicObject(o.mesh);obstacles.splice(i,1);continue}
    const same=Math.abs(o.mesh.position.x-runner.position.x)<(o.type==='train'?1.55:.88),near=Math.abs(o.mesh.position.z-runner.position.z)<(o.type==='train'?8.1:.78);
-   const safe=o.type==='slide'?slideTimer>0:o.type==='barrier'?playerY>1.82:o.type==='block'?playerY>1.05:o.type==='train'?false:playerY>1.42;
+   const safe=o.type==='slide'?slideTimer>0:o.type==='barrier'?playerY>1.82:o.type==='block'?playerY>1.05:o.type==='barrel'?playerY>1.12:o.type==='train'?false:playerY>1.42;
    if(same&&near&&!safe){if(shieldCharges>0){shieldCharges--;o.mesh.position.z=9;burst(runner.position.x,1,2.1,0x55eaff,22);$('power-status').textContent='ЩИТ: '+shieldCharges}else{burst(runner.position.x,1,2.1,0xff5264,18);finish();break}}
   }
   if(magnetTimer>0){for(const c of coins){const dx=runner.position.x-c.mesh.position.x,dz=runner.position.z-c.mesh.position.z;if(Math.abs(dz)<18){c.mesh.position.x+=dx*Math.min(1,dt*4);c.mesh.position.z+=dz*Math.min(1,dt*1.5)}}}
   for(let i=coins.length-1;i>=0;i--){
    const c=coins[i];c.mesh.position.z+=speed*dt;c.mesh.rotation.y+=dt*3.5;c.mesh.position.y=1.3+Math.sin(t*5+i)*.08;
    if(c.mesh.position.z>8){disposeDynamicObject(c.mesh);coins.splice(i,1);continue}
-   if(Math.abs(c.mesh.position.x-runner.position.x)<.85&&Math.abs(c.mesh.position.z-runner.position.z)<1){burst(c.mesh.position.x,1.3,c.mesh.position.z,0xffd34f,8);disposeDynamicObject(c.mesh);coins.splice(i,1);coinCount++;$('coins').textContent=coinCount;const total=Number(localStorage.getItem('or3d_coins')||0)+1;localStorage.setItem('or3d_coins',total)}
+   if(Math.abs(c.mesh.position.x-runner.position.x)<.85&&Math.abs(c.mesh.position.z-runner.position.z)<1){burst(c.mesh.position.x,1.3,c.mesh.position.z,0xffd34f,8);disposeDynamicObject(c.mesh);coins.splice(i,1);coinCount++;$('coins').textContent=coinCount;const total=Number(storage.get('or3d_coins','0'))+1;storage.set('or3d_coins',total)}
   }
   for(const d of dashes)d.position.z+=speed*dt;if(dashes.length&&dashes[0].position.z>12)for(const d of dashes)d.position.z-=288;
   for(const s of scenery){s.position.z+=speed*dt;if(s.position.z>18)s.position.z-=390}
@@ -359,4 +387,4 @@ function animate(){
  renderer.render(scene,camera);
 }
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio())});
