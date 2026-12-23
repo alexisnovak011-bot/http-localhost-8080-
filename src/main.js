@@ -9,8 +9,53 @@ const store = {
 };
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x91b6c8);
-scene.fog = new THREE.Fog(0x91b6c8, 58, 220);
+// Layered procedural atmosphere: a high-resolution equirectangular sky with
+// soft cloud banks, a warm sun halo and a cooler horizon for real depth.
+function createAtmosphericSky() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2048; canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+  const sky = ctx.createLinearGradient(0, 0, 0, 1024);
+  sky.addColorStop(0, '#244c70');
+  sky.addColorStop(.28, '#5685a4');
+  sky.addColorStop(.62, '#a9c5d0');
+  sky.addColorStop(1, '#e1d9c8');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, 2048, 1024);
+  const glow = ctx.createRadialGradient(1510, 355, 12, 1510, 355, 470);
+  glow.addColorStop(0, 'rgba(255,239,205,.95)');
+  glow.addColorStop(.12, 'rgba(255,222,174,.48)');
+  glow.addColorStop(.42, 'rgba(255,220,185,.13)');
+  glow.addColorStop(1, 'rgba(255,220,185,0)');
+  ctx.fillStyle = glow; ctx.fillRect(900, 0, 1100, 900);
+  let seed = 87231;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  // Broad, translucent cloud layers keep the sky calm rather than noisy.
+  for (let layer = 0; layer < 3; layer++) {
+    const yBase = 230 + layer * 145;
+    for (let i = 0; i < 95; i++) {
+      const x = rand() * 2300 - 120;
+      const y = yBase + (rand() - .5) * (90 + layer * 35);
+      const rx = 55 + rand() * 150, ry = 9 + rand() * 25;
+      const cloud = ctx.createRadialGradient(x, y, 2, x, y, rx);
+      const alpha = .045 + rand() * .075;
+      cloud.addColorStop(0, `rgba(255,255,255,${alpha})`);
+      cloud.addColorStop(.55, `rgba(239,244,242,${alpha * .55})`);
+      cloud.addColorStop(1, 'rgba(239,244,242,0)');
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+      ctx.fillStyle = cloud; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  return tex;
+}
+scene.background = createAtmosphericSky();
+scene.fog = new THREE.Fog(0xc3d0d0, 68, 245);
 const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, .1, 300);
 camera.position.set(0, 5.0, 11.6);
 camera.lookAt(0, 1.25, -11.5);
@@ -35,14 +80,14 @@ renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.32;
+renderer.toneMappingExposure = 1.24;
 renderer.physicallyCorrectLights = true;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.autoUpdate = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-scene.add(new THREE.HemisphereLight(0xe4f3ff, 0x343b3c, 1.65));
-const sun = new THREE.DirectionalLight(0xffe4c2, 3.15);
+scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x3c3934, 1.82));
+const sun = new THREE.DirectionalLight(0xffe5c8, 3.35);
 sun.position.set(-16, 25, 12);
 sun.castShadow = true;
 sun.shadow.mapSize.set(lowPowerDevice() ? 512 : 2048, lowPowerDevice() ? 512 : 2048);
@@ -50,7 +95,7 @@ sun.shadow.camera.left = -24; sun.shadow.camera.right = 24;
 sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
 sun.shadow.camera.far = 110; sun.shadow.bias = -.0002;
 scene.add(sun);
-const fill = new THREE.DirectionalLight(0x79c5ff, 1.0);
+const fill = new THREE.DirectionalLight(0x8bc9ec, 1.12);
 fill.position.set(12, 9, -24); scene.add(fill);
 
 const material = (color, roughness=.8, metalness=0, extra={}) =>
