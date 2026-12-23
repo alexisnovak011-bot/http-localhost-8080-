@@ -1151,17 +1151,34 @@ function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3),moving=false) 
     for(let zz=-5.1;zz<=5.1;zz+=2.55)
       box(group,.12,.07,.7,mats.neon,0,3.79,zz,false);
   }
-  // Bogies, wheel sets and roof ventilation give each carriage a stronger silhouette.
-  const wheelGeo=new THREE.CylinderGeometry(.27,.27,.16,14);
+  // Bogies, suspension, axle housings and machined wheel hubs.
+  const wheelGeo=new THREE.CylinderGeometry(.27,.27,.16,18);
+  const hubGeo=new THREE.CylinderGeometry(.115,.115,.19,16);
+  const axleGeo=new THREE.CylinderGeometry(.075,.075,2.05,12);
   for(const zz of [-4.7,4.7]) {
+    const axle=new THREE.Mesh(axleGeo,mats.oxidized);
+    axle.rotation.z=Math.PI/2;axle.position.set(0,.43,zz);group.add(axle);
     for(const side of [-1,1]) {
       const wheel=new THREE.Mesh(wheelGeo,mats.rubber);
       wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.08,.43,zz);wheel.castShadow=true;group.add(wheel);wheels.push(wheel);
+      const hub=new THREE.Mesh(hubGeo,mats.steel);
+      hub.rotation.z=Math.PI/2;hub.position.set(side*1.19,.43,zz);group.add(hub);
     }
     box(group,1.45,.22,.85,mats.black,0,.62,zz);
+    for(const side of [-1,1]) {
+      box(group,.12,.34,.72,mats.oxidized,side*.77,.68,zz-.48);
+      box(group,.12,.34,.72,mats.oxidized,side*.77,.68,zz+.48);
+    }
   }
-  for(const zz of [-3.6,-2.8,-2.0,2.0,2.8,3.6]) {
-    box(group,.72,.055,.22,mats.steel,0,3.66,zz,false);
+  // Low-profile rooftop HVAC housings with repeated cooling fins.
+  for(const zz of [-3.15,3.15]) {
+    box(group,1.12,.2,1.55,mats.oxidized,0,3.69,zz,false);
+    box(group,.96,.08,1.34,mats.steel,0,3.82,zz,false);
+    for(let k=-2;k<=2;k++)
+      box(group,.82,.035,.055,mats.black,0,3.87,zz+k*.22,false);
+  }
+  for(const zz of [-5.7,-4.9,-4.1,-3.3,-2.5,2.5,3.3,4.1,4.9,5.7]) {
+    box(group,.72,.045,.12,mats.steel,0,3.66,zz,false);
   }
   box(group,1.65,.14,.12,trim,0,3.72,-6.5,false);
   for(const xx of [-.72,.72]) {
