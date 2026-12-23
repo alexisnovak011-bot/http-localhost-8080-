@@ -820,6 +820,19 @@ function addCity(g, seed) {
       box(g,.42,.07,.07,mats.yellow,x-w*.34,h+1.45,z-4.1,false);
       const beacon=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),mats.lamp);
       beacon.position.set(x-w*.34,h+1.7,z-4.1);g.add(beacon);
+
+      // Low-profile rooftop solar arrays: dark glass panels with fine metal dividers.
+      for(const row of [-1,1]) {
+        const panelZ=z+row*2.35;
+        box(g,2.35,.075,1.55,mats.blue,x,h+.38,panelZ,false);
+        box(g,2.43,.055,.07,mats.steel,x,h+.44,panelZ- .79,false);
+        box(g,2.43,.055,.07,mats.steel,x,h+.44,panelZ+ .79,false);
+        for(const dx of [-.78,0,.78]) {
+          box(g,.045,.035,1.48,mats.steel,x+dx,h+.43,panelZ,false);
+        }
+        box(g,.07,.24,.07,mats.oxidized,x-1.02,h+.18,panelZ-.62,false);
+        box(g,.07,.24,.07,mats.oxidized,x+1.02,h+.18,panelZ+.62,false);
+      }
     }
     // Street-level trees, planters and warm street lamps.
     for(let z=-17;z<=17;z+=17) {
