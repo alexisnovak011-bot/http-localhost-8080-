@@ -1076,14 +1076,14 @@ function pauseRun() {
   paused = true; running = false;
   $('pause-overlay').classList.remove('hidden');
   $('touch-hint').style.opacity = '0';
-  $('touch-controls').style.display = 'none';
+  $('touch-controls').style.display = 'none';$('pause-button').style.display='none';
 }
 function resumeRun() {
   if (!paused) return;
   paused = false; running = true;
   $('pause-overlay').classList.add('hidden');
   $('touch-hint').style.opacity = '1';
-  $('touch-controls').style.display = '';
+  $('touch-controls').style.display = 'block';$('pause-button').style.display='block';
   clock.getDelta();
 }
 function showInfo(kind) {
@@ -1120,7 +1120,7 @@ function startRun() {
   for(const a of [...obstacles,...pickups])removeMesh(a.mesh);
   obstacles.length=0;pickups.length=0;
   for(const p of particles)removeMesh(p.mesh);particles.length=0;
-  running=true;paused=false;$('pause-overlay').classList.add('hidden');$('info-overlay').classList.add('hidden');$('touch-controls').style.display='';distance=0;coins=0;speed=worldSpeedStart;elapsed=0;lastShownDistance=-1;lastProgressTick=-1;
+  running=true;paused=false;$('pause-overlay').classList.add('hidden');$('info-overlay').classList.add('hidden');$('touch-controls').style.display='block';$('pause-button').style.display='block';distance=0;coins=0;speed=worldSpeedStart;elapsed=0;lastShownDistance=-1;lastProgressTick=-1;
   lane=1;laneTarget=1;jumpY=0;jumpV=0;slideTime=0;spawnTimer=.8;powerTimer=9;magnetTime=0;shield=0;
   player.root.position.set(0,0,2.5);player.root.scale.set(1,1,1);
   $('distance').textContent='0 м';$('coins').textContent='0';$('power-status').textContent='';
@@ -1128,10 +1128,11 @@ function startRun() {
 }
 function endRun() {
   if(!running)return;
-  running=false;paused=false;$('pause-overlay').classList.add('hidden');$('touch-controls').style.display='none';
+  running=false;paused=false;$('pause-overlay').classList.add('hidden');$('touch-controls').style.display='none';$('pause-button').style.display='none';
   const score=Math.floor(distance);
   if(score>best){best=score;store.set('or3d_best',best)}
   applySkin(selectedSkin);
+$('touch-controls').style.display='none';$('pause-button').style.display='none';
 $('best').textContent=best+' м';$('menu-best').textContent=best+' м';
   $('intro').textContent='Забег окончен! Ты пробежал '+score+' м и собрал '+coins+' монет. Попробуй побить рекорд.';
   $('play').innerHTML='ЕЩЁ РАЗ <span>↻</span>';
