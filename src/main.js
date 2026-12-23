@@ -1171,7 +1171,7 @@ function addTrain(laneIndex,z,variant=Math.floor(Math.random()*3),moving=false) 
     }
   }
   // Low-profile rooftop HVAC housings with repeated cooling fins.
-  for(const zz of [-3.15,3.15]) {
+  for(const zz of [-2.65,2.65]) {
     box(group,1.12,.2,1.55,mats.oxidized,0,3.69,zz,false);
     box(group,.96,.08,1.34,mats.steel,0,3.82,zz,false);
     for(let k=-2;k<=2;k++)
