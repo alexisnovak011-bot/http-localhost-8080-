@@ -1782,7 +1782,7 @@ function addObstacle(type,laneIndex,z) {
       box(group,.34,.12,.65,mats.red,j*.31,.08,0);
     }
     box(group,1.8,.12,.72,mats.black,0,.02,0);
-  }  } else if(type==='cart') {
+  } else if(type==='cart') {
     // Small rail maintenance trolley; jump over its low chassis.
     box(group,1.55,.62,2.25,mats.rust,0,.57,0);
     box(group,1.62,.12,2.32,mats.yellow,0,.92,0);
