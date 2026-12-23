@@ -349,10 +349,22 @@ const lanes = [-2.7, 0, 2.7];
 const worldSpeedStart = 17;
 let speed = worldSpeedStart, running = false, paused = false, distance = 0, coins = 0, best = Number(store.get('or3d_best', '0'));
 let totalCoins = Number(store.get('or3d_coins', '0'));
+let comboStreak=0,comboTimer=0,comboMultiplier=1,nearMisses=0;
 let lifetimeStats=(()=>{try{return {runs:0,coins:0,distance:0,jumps:0,slides:0,powers:0,...JSON.parse(store.get('or3d_lifetime','{}'))}}catch{return {runs:0,coins:0,distance:0,jumps:0,slides:0,powers:0}}})();
 let achievementClaims=(()=>{try{return new Set(JSON.parse(store.get('or3d_achievement_claims','[]')))}catch{return new Set()}})();
 let contractClaims=(()=>{try{return new Set(JSON.parse(store.get('or3d_contract_claims','[]')))}catch{return new Set()}})();
 function trackStat(key,amount=1){lifetimeStats[key]=(lifetimeStats[key]||0)+amount;}
+function registerCombo(){
+  comboStreak++;
+  comboTimer=2.35;
+  comboMultiplier=Math.min(4,1+Math.floor(comboStreak/5));
+  const hud=$('combo-hud');
+  if(hud){hud.classList.add('active');$('combo-value').textContent='×'+comboMultiplier;$('combo-streak').textContent=comboStreak+' ПОДРЯД';}
+}
+function resetCombo(){
+  comboStreak=0;comboMultiplier=1;comboTimer=0;
+  const hud=$('combo-hud');if(hud){hud.classList.remove('active');$('combo-value').textContent='×1';$('combo-streak').textContent='СЕРИЯ ЗАВЕРШЕНА';}
+}
 let vibrationEnabled = store.get('or3d_vibration', '1') === '1';
 let selectedSkin = Number(store.get('or3d_skin', '0'));
 let xp = Number(store.get('or3d_xp','0'));
@@ -382,7 +394,7 @@ const skinCatalog=[
 ];
 const level=()=>Math.floor(xp/500)+1;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-let daily=(()=>{try{const d=JSON.parse(store.get('or3d_daily','{}'));return d.date===today()?{runs:0,jumps:0,slides:0,claimed:[],...d}:{date:today(),coins:0,distance:0,powers:0,runs:0,jumps:0,slides:0,claimed:[]}}catch{return {date:today(),coins:0,distance:0,powers:0,runs:0,jumps:0,slides:0,claimed:[]}}})();
+let daily=(()=>{try{const d=JSON.parse(store.get('or3d_daily','{}'));return d.date===today()?{runs:0,jumps:0,slides:0,nearMisses:0,claimed:[],...d}:{date:today(),coins:0,distance:0,powers:0,runs:0,jumps:0,slides:0,nearMisses:0,claimed:[]}}catch{return {date:today(),coins:0,distance:0,powers:0,runs:0,jumps:0,slides:0,nearMisses:0,claimed:[]}}})();
 const saveDaily=()=>store.set('or3d_daily',JSON.stringify(daily));
 let loginReward=(()=>{try{return JSON.parse(store.get('or3d_login_reward','{}'))}catch{return {lastClaim:'',streak:0}}})();
 const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -1868,7 +1880,8 @@ function missionList(){
   {id:'distance',name:'Длинная дистанция',desc:'Пробеги 1 500 метров сегодня.',value:Math.min(Math.floor(daily.distance),1500)+' / 1 500 м',done:daily.distance>=1500,reward:150},
   {id:'powers',name:'Энергия маршрута',desc:'Подбери 3 бонуса сегодня.',value:Math.min(daily.powers,3)+' / 3',done:daily.powers>=3,reward:120},
   {id:'jumps',name:'Прыжковая серия',desc:'Выполни 10 прыжков сегодня.',value:Math.min(daily.jumps||0,10)+' / 10',done:(daily.jumps||0)>=10,reward:90},
-  {id:'slides',name:'На низком старте',desc:'Сделай 8 подкатов сегодня.',value:Math.min(daily.slides||0,8)+' / 8',done:(daily.slides||0)>=8,reward:90}
+  {id:'slides',name:'На низком старте',desc:'Сделай 8 подкатов сегодня.',value:Math.min(daily.slides||0,8)+' / 8',done:(daily.slides||0)>=8,reward:90},
+  {id:'near',name:'На волосок от поезда',desc:'Увернись от 5 встречных поездов в последний момент.',value:Math.min(daily.nearMisses||0,5)+' / 5',done:(daily.nearMisses||0)>=5,reward:140}
  ].map(m=>({...m,claimed:(daily.claimed||[]).includes(m.id)}));
 }
 function showInfo(kind) {
@@ -1896,7 +1909,7 @@ function startRun() {
   for(const a of [...obstacles,...pickups])removeMesh(a.mesh);
   obstacles.length=0;pickups.length=0;
   for(const p of particles)removeMesh(p.mesh);particles.length=0;
-  running=true;paused=false;$('pause-overlay').classList.add('hidden');$('info-overlay').classList.add('hidden');$('touch-controls').style.display='block';$('pause-button').style.display='block';distance=0;coins=0;speed=worldSpeedStart;elapsed=0;refreshWallet();lastShownDistance=-1;lastProgressTick=-1;
+  running=true;paused=false;$('pause-overlay').classList.add('hidden');$('info-overlay').classList.add('hidden');$('touch-controls').style.display='block';$('pause-button').style.display='block';distance=0;coins=0;speed=worldSpeedStart;elapsed=0;comboStreak=0;comboMultiplier=1;comboTimer=0;nearMisses=0;resetCombo();refreshWallet();lastShownDistance=-1;lastProgressTick=-1;
   lane=1;laneTarget=1;jumpY=0;jumpV=0;slideTime=0;hitReact=0;animBlend=0;runPhase=0;spawnTimer=.8;powerTimer=9;magnetTime=0;doubleTime=0;scoreTime=0;hoverTime=0;slowTime=0;shield=selectedSkin===3||selectedSkin===9?2:0;
   player.root.position.set(0,0,2.5);player.root.scale.set(1,1,1);
   $('distance').textContent='0 м';$('coins').textContent='0';$('power-status').textContent='';
@@ -2097,6 +2110,18 @@ function animate(now=0) {
       if(o.mesh.position.z>17){removeMesh(o.mesh);obstacles.splice(i,1);continue}
       const same=Math.abs(player.root.position.x-lanes[o.lane])<1.05;
       const dz=Math.abs(o.mesh.position.z-player.root.position.z);
+      // A last-second lane change beside an oncoming train earns a near-miss bonus.
+      if(o.type==='train'&&o.moving&&!o.nearMissAwarded&&dz<10.2&&dz>7.6&&
+         Math.abs(player.root.position.x-lanes[o.lane])>1.05&&
+         Math.abs(player.root.position.x-lanes[o.lane])<3.9) {
+        o.nearMissAwarded=true;nearMisses++;daily.nearMisses=(daily.nearMisses||0)+1;
+        trackStat('nearMisses',1);registerCombo();
+        const bonus=5*comboMultiplier;coins+=bonus;totalCoins+=bonus;daily.coins+=bonus;
+        $('coins').textContent=coins;refreshWallet();
+        $('power-status').textContent='БЛИЗКО! +' + bonus + ' МОНЕТ · КОМБО ×'+comboMultiplier;
+        burst(player.root.position.x,1.35,player.root.position.z,0x55eaff,18);
+        if(vibrationEnabled&&navigator.vibrate)navigator.vibrate([10,18,10]);
+      }
       if(same&&dz<(o.type==='train'?7.6:1.0)) {
         const safe=(o.type==='slide'||o.type==='signal'?slideTime>0:o.type==='barrier'?jumpY>1.18:o.type==='crate'||o.type==='bin'?jumpY>1.55:o.type==='pothole'?jumpY>.9:o.type==='spikes'?jumpY>1.25:o.type==='cart'?jumpY>.95:o.type==='train'?false:jumpY>1.45);
         if(!safe) {
@@ -2117,7 +2142,7 @@ function animate(now=0) {
       }
       if(p.mesh.position.z>17){removeMesh(p.mesh);pickups.splice(i,1);continue}
       if(Math.abs(p.mesh.position.x-player.root.position.x)<.85&&Math.abs(p.mesh.position.z-2.5)<1.15) {
-        if(p.type==='coin'){const gain=(doubleTime>0?2:1)+upgradeLevels.coin+(selectedSkin===8?1:0)+((selectedSkin===2)?1:0);coins+=gain;totalCoins+=gain;daily.coins+=gain;trackStat('coins',gain);xp+=2*gain;$('coins').textContent=coins;if(vibrationEnabled&&navigator.vibrate)navigator.vibrate(8);burst(p.mesh.position.x,1.4,p.mesh.position.z,0xffd34f,7)}
+        if(p.type==='coin'){registerCombo();const gain=((doubleTime>0?2:1)+upgradeLevels.coin+(selectedSkin===8?1:0)+((selectedSkin===2)?1:0))*comboMultiplier;coins+=gain;totalCoins+=gain;daily.coins+=gain;trackStat('coins',gain);xp+=2*gain;$('coins').textContent=coins;if(vibrationEnabled&&navigator.vibrate)navigator.vibrate(8);burst(p.mesh.position.x,1.4,p.mesh.position.z,0xffd34f,7)}
         else if(p.type==='magnet'){magnetTime=12+upgradeLevels.magnet*3+(selectedSkin===5?3:0);daily.powers++;trackStat('powers',1);$('power-status').textContent='МАГНИТ 12с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0x45e8ff,16)}
         else if(p.type==='double'){doubleTime=10+upgradeLevels.double*2+(selectedSkin===7?3:0);daily.powers++;trackStat('powers',1);$('power-status').textContent='МОНЕТЫ ×2 · 10с';burst(p.mesh.position.x,1.5,p.mesh.position.z,0xffd34f,18)}
         else if(p.type==='shield'){shield=Math.min(2+upgradeLevels.shield,shield+1);daily.powers++;trackStat('powers',1);$('power-status').textContent='ЩИТ: '+shield;burst(p.mesh.position.x,1.5,p.mesh.position.z,0x66ffb5,16)}
@@ -2127,6 +2152,7 @@ function animate(now=0) {
         removeMesh(p.mesh);pickups.splice(i,1);
       }
     }
+    comboTimer=Math.max(0,comboTimer-dt);if(comboTimer<=0&&comboStreak)resetCombo();
     magnetTime=Math.max(0,magnetTime-dt);doubleTime=Math.max(0,doubleTime-dt);scoreTime=Math.max(0,scoreTime-dt);hoverTime=Math.max(0,hoverTime-dt);slowTime=Math.max(0,slowTime-dt);
     if(magnetTime<=0&&$('power-status').textContent.startsWith('МАГНИТ'))$('power-status').textContent=shield?'ЩИТ: '+shield:doubleTime>0?'МОНЕТЫ ×2 · '+Math.ceil(doubleTime)+'с':'';
     if(doubleTime<=0&&$('power-status').textContent.startsWith('МОНЕТЫ'))$('power-status').textContent=shield?'ЩИТ: '+shield:magnetTime>0?'МАГНИТ '+Math.ceil(magnetTime)+'с':'';
