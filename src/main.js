@@ -114,6 +114,7 @@ const mats = {
   gold: material(0xffd34e, .22, .72, { emissive: 0x9b5b08, emissiveIntensity: .45 }),
   neon: material(0x45e8ff, .2, .15, { emissive: 0x087d9a, emissiveIntensity: 1.1 }),
   ballast: material(0x77736a,.98), gravel: material(0x77736a,.98),
+  grass: material(0x527447,.98), rock: material(0x77766f,.96), woodAlt: material(0x62452f,.9),
   paving: material(0xaaa79d,.88), facadeStone: material(0x9b9890,.9),
   rust: material(0x72503b,.78,.62), oxidized: material(0x46545a,.72,.68),
   paintedMetal: material(0x416b5a,.48,.52),
@@ -237,6 +238,9 @@ applyFallback(mats.rail,'#9aa7ad',37,'metal',1,18);
 applyFallback(mats.trim,'#343d43',38,'metal',2,3);
 applyFallback(mats.rubber,'#151d24',39,'surface',2,2);
 applyFallback(mats.gravel,'#625f59',40,'surface',10,18);
+applyFallback(mats.grass,'#526f3c',46,'surface',3,12);
+applyFallback(mats.rock,'#77766f',47,'concrete',2,2);
+applyFallback(mats.woodAlt,'#60452f',48,'wood',2,4);
 applyFallback(mats.paving,'#aaa79d',41,'concrete',4,16);
 applyFallback(mats.facadeStone,'#96938b',42,'concrete',3,4);
 applyFallback(mats.rust,'#72503b',43,'metal',2,3);
@@ -250,6 +254,10 @@ pbr('Concrete031', mats.concrete, 3, 5, .42);
 pbr('MetalPlates001', mats.steel, 2, 2, .5);
 pbr('Metal064', mats.train, 2, 3, .38);
 pbr('Wood099', mats.wood, 2, 5, .45);
+pbr('Wood051', mats.woodAlt, 2, 4, .58);
+pbr('Bark014', mats.bark, 1, 1, .72);
+pbr('Grass001', mats.grass, 3, 12, .62);
+pbr('Rock064', mats.rock, 2, 2, .68);
 pbr('TactilePaving004', mats.tactile, 2, 5, .35);
 // Expanded CC0 material library: stone paving, photogrammetric gravel,
 // weathered steel, oxidized metal and painted industrial panels.
@@ -554,7 +562,7 @@ function addIndustrial(g, seed) {
     }
   }
   for(const side of [-1,1]) for(let z=-16;z<=16;z+=16) {
-    box(g,1.4,1.2,1.5,mats.wood,side*6.8,.65,z);
+    box(g,1.4,1.2,1.5,mats.woodAlt,side*6.8,.65,z);
     box(g,1.48,.12,1.58,mats.steel,side*6.8,1.3,z);
   }
 }
@@ -611,9 +619,24 @@ function buildSegment(g, seed) {
   else if(kind===3) {
     addStation(g,seed+1);
     for(const side of [-1,1]) {
+      // Textured park verges break up the concrete and give the tree line a natural base.
+      plane(g,4.6,48,mats.grass,side*7.75,-.175,0,true);
       for(let z=-18;z<=18;z+=12) {
         addLushTree(g,side*(9.6+Math.random()*1.1),z,.92,seed+z*11+side*23);
       }
+      // Low irregular rock clusters add detail without extra shadow passes.
+      const rockGeo=new THREE.DodecahedronGeometry(.42,1);
+      const rocks=new THREE.InstancedMesh(rockGeo,mats.rock,9);
+      const rockDummy=new THREE.Object3D();
+      let rockSeed=(seed*7919+side*313+97)>>>0;
+      const rockRand=()=>{rockSeed=(rockSeed*1664525+1013904223)>>>0;return rockSeed/4294967296;};
+      for(let r=0;r<9;r++) {
+        rockDummy.position.set(side*(6.15+rockRand()*2.2),-.02+rockRand()*.08,-21+rockRand()*42);
+        rockDummy.rotation.set(rockRand()*.5,rockRand()*Math.PI*2,rockRand()*.5);
+        const sc=.45+rockRand()*.9;rockDummy.scale.set(sc,.42+rockRand()*.5,sc*.8);
+        rockDummy.updateMatrix();rocks.setMatrixAt(r,rockDummy.matrix);
+      }
+      rocks.instanceMatrix.needsUpdate=true;rocks.castShadow=false;rocks.receiveShadow=true;g.add(rocks);
     }
   } else if(kind===4) addIndustrial(g,seed);
   else if(kind===5) addNightQuarter(g,seed);
@@ -710,7 +733,7 @@ function addObstacle(type,laneIndex,z) {
     box(group,.18,1.3,.22,mats.steel,1.0,.62,0);
     for(let i=-1;i<=1;i++) box(group,.34,.12,.34,mats.black,i*.65,1.02,.02);
   } else if(type==='crate') {
-    box(group,1.45,1.35,1.15,mats.wood,0,.72,0);
+    box(group,1.45,1.35,1.15,mats.woodAlt,0,.72,0);
     for(let i=-1;i<=1;i++) box(group,.08,1.4,1.2,mats.yellow,i*.52,.72,.01);
     box(group,1.5,.12,1.2,mats.steel,0,1.42,0);
   } else {
