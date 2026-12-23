@@ -372,7 +372,7 @@ function refreshWallet(){const el=$('wallet');if(el)el.textContent=totalCoins.to
 const skinCatalog=[
 {name:'Уличный бегун',cost:0,hoodie:0x13a9b5,pants:0x18283c,cap:0xf34e46,shoe:0xf1eee2,perk:'Стандартный баланс'},
 {name:'Неоновый спринтер',cost:250,hoodie:0x8c55e8,pants:0x20203c,cap:0x32d8ef,shoe:0xf4f0ff,perk:'+5% опыта'},
-{name:'Золотой чемпион',cost:500,hoodie:0xf2b92f,pants:0x392b19,cap:0xffe36a,shoe:0xffffff,perk:'+5% монет'},
+{name:'Золотой чемпион',cost:500,hoodie:0xf2b92f,pants:0x392b19,cap:0xffe36a,shoe:0xffffff,perk:'+1 монета за жетон'},
 {name:'Уличный ниндзя',cost:850,hoodie:0x293443,pants:0x111820,cap:0x45e6a8,shoe:0xd9fff2,perk:'Щит при старте'},
 {name:'Огненный гонщик',cost:1200,hoodie:0xe64b32,pants:0x34202a,cap:0xffb13b,shoe:0xffffff,perk:'+8% очков дистанции'},
 {name:'Ледяной пилот',cost:1800,hoodie:0x78cce9,pants:0x243b59,cap:0xe7fbff,shoe:0xffffff,perk:'Магнит дольше на 3 сек.'},
@@ -1562,6 +1562,9 @@ function animate() {
     magnetTime=Math.max(0,magnetTime-dt);doubleTime=Math.max(0,doubleTime-dt);scoreTime=Math.max(0,scoreTime-dt);hoverTime=Math.max(0,hoverTime-dt);slowTime=Math.max(0,slowTime-dt);
     if(magnetTime<=0&&$('power-status').textContent.startsWith('МАГНИТ'))$('power-status').textContent=shield?'ЩИТ: '+shield:doubleTime>0?'МОНЕТЫ ×2 · '+Math.ceil(doubleTime)+'с':'';
     if(doubleTime<=0&&$('power-status').textContent.startsWith('МОНЕТЫ'))$('power-status').textContent=shield?'ЩИТ: '+shield:magnetTime>0?'МАГНИТ '+Math.ceil(magnetTime)+'с':'';
+    if(scoreTime<=0&&$('power-status').textContent.startsWith('ТУРБО'))$('power-status').textContent='';
+    if(hoverTime<=0&&$('power-status').textContent.startsWith('ЭНЕРГОЩИТ'))$('power-status').textContent='';
+    if(slowTime<=0&&$('power-status').textContent.startsWith('ЗАМЕДЛЕНИЕ'))$('power-status').textContent='';
     for(let i=particles.length-1;i>=0;i--) {
       const p=particles[i];p.life-=dt;p.mesh.position.addScaledVector(p.v,dt);p.v.y-=8*dt;
       if(p.life<=0){removeMesh(p.mesh);particles.splice(i,1)}
