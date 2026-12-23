@@ -246,8 +246,6 @@ function addNightQuarter(g, seed) {
   addCity(g,seed);
   for(const side of [-1,1]) {
     for(let z=-18;z<=18;z+=9) {
-      const lamp=new THREE.PointLight(0x43dfff,1.2,13,2);
-      lamp.position.set(side*6.7,4.4,z);g.add(lamp);
       const sign=box(g,.12,1.35,2.8,mats.neon,side*7.75,4.1,z,false);
       sign.rotation.z=.05;
     }
@@ -305,7 +303,6 @@ function buildSegment(g, seed) {
         tree.position.set(side*(8.4+Math.random()*2),0,z);g.add(tree);
       }
     }
-  }
   } else if(kind===4) addIndustrial(g,seed);
   else if(kind===5) addNightQuarter(g,seed);
   else if(kind===6) addDepot(g,seed);
