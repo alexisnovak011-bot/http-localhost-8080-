@@ -1306,6 +1306,59 @@ function addDistantBackdrop(g, seed) {
       treeLine.setMatrixAt(i,treeDummy.matrix);
     }
     treeLine.instanceMatrix.needsUpdate=true;treeLine.castShadow=false;treeLine.receiveShadow=false;g.add(treeLine);
+
+    // Layered broadleaf tree belt: trunks, clustered crowns and low shrubs add
+    // depth between the near buildings and the distant conifer silhouettes.
+    const trunkGeo=cachedGeometry('backdrop-broadleaf-trunk',()=>new THREE.CylinderGeometry(.13,.22,1,7));
+    const crownGeo=cachedGeometry('backdrop-broadleaf-crown',()=>new THREE.IcosahedronGeometry(1,1));
+    const shrubGeo=cachedGeometry('backdrop-low-shrub',()=>new THREE.IcosahedronGeometry(1,1));
+    const trunkMat=addDistantBackdrop.trunkMat||(addDistantBackdrop.trunkMat=
+      new THREE.MeshStandardMaterial({color:0x594638,roughness:1}));
+    const crownMat=addDistantBackdrop.crownMat||(addDistantBackdrop.crownMat=
+      new THREE.MeshStandardMaterial({color:0x55765a,roughness:1,flatShading:true}));
+    const shrubMat=addDistantBackdrop.shrubMat||(addDistantBackdrop.shrubMat=
+      new THREE.MeshStandardMaterial({color:0x48664c,roughness:1,flatShading:true}));
+    const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,18);
+    const crowns=new THREE.InstancedMesh(crownGeo,crownMat,54);
+    const shrubs=new THREE.InstancedMesh(shrubGeo,shrubMat,48);
+    const foliageDummy=new THREE.Object3D();
+    const foliageColor=new THREE.Color();
+    let crownIndex=0;
+    for(let t=0;t<18;t++) {
+      const tx=side*(17+rnd()*27),tz=-23+rnd()*46;
+      const th=2.7+rnd()*2.2;
+      foliageDummy.position.set(tx,th*.48-.2,tz);
+      foliageDummy.scale.set(.72,th,.72);foliageDummy.rotation.set(0,rnd()*Math.PI,0);
+      foliageDummy.updateMatrix();trunks.setMatrixAt(t,foliageDummy.matrix);
+      const hue=.27+rnd()*.055,light=.27+rnd()*.12;
+      for(let c=0;c<3;c++) {
+        const angle=c*Math.PI*2/3+rnd()*.45;
+        foliageDummy.position.set(tx+Math.cos(angle)*.72,th*.68+(c===1?.45:0),tz+Math.sin(angle)*.72);
+        const size=.95+rnd()*.48;
+        foliageDummy.scale.set(size,size*(.82+rnd()*.28),size);
+        foliageDummy.rotation.set(rnd()*.25,rnd()*Math.PI,rnd()*.2);
+        foliageDummy.updateMatrix();crowns.setMatrixAt(crownIndex,foliageDummy.matrix);
+        foliageColor.setHSL(hue,.28,light);crowns.setColorAt(crownIndex,foliageColor);
+        crownIndex++;
+      }
+    }
+    for(let b=0;b<48;b++) {
+      const bx=side*(15+rnd()*31),bz=-23+rnd()*46;
+      const size=.32+rnd()*.62;
+      foliageDummy.position.set(bx,.12+size*.36,bz);
+      foliageDummy.scale.set(size*1.35,size*.72,size);
+      foliageDummy.rotation.set(0,rnd()*Math.PI,0);foliageDummy.updateMatrix();
+      shrubs.setMatrixAt(b,foliageDummy.matrix);
+      foliageColor.setHSL(.25+rnd()*.07,.3,.22+rnd()*.13);
+      shrubs.setColorAt(b,foliageColor);
+    }
+    trunks.instanceMatrix.needsUpdate=true;
+    crowns.instanceMatrix.needsUpdate=true;shrubs.instanceMatrix.needsUpdate=true;
+    if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;
+    if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;
+    for(const foliage of [trunks,crowns,shrubs]) {
+      foliage.castShadow=false;foliage.receiveShadow=false;g.add(foliage);
+    }
   }
 }
 function clearGroup(g) {
