@@ -59,6 +59,23 @@ const snowTexture=makeSurfaceTexture('#dce7ed',255,34,58);
 const gravelTexture=makeSurfaceTexture('#343b40',210,4,70);
 const snowMat=new THREE.MeshStandardMaterial({color:0xffffff,map:snowTexture,roughness:.96,bumpMap:snowTexture,bumpScale:.035});
 const gravelMat=new THREE.MeshStandardMaterial({color:0xffffff,map:gravelTexture,roughness:1,bumpMap:gravelTexture,bumpScale:.055});
+// Load bundled 1K CC0 PBR maps. Procedural materials remain as an offline-safe fallback.
+const textureLoader=new THREE.TextureLoader();
+function loadPBR(id,material,repeatX=1,repeatY=1){
+ const root=import.meta.env.BASE_URL+"textures/"+id+"_1K-JPG_";
+ const load=(suffix,color=false)=>new Promise(resolve=>textureLoader.load(root+suffix+".jpg",tex=>{tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(repeatX,repeatY);tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());if(color)tex.colorSpace=THREE.SRGBColorSpace;resolve(tex)},undefined,()=>resolve(null)));
+ Promise.all([load("Color",true),load("NormalGL"),load("Roughness")]).then(([color,normal,rough])=>{
+  if(color)material.map=color;if(normal){material.normalMap=normal;material.normalScale.set(.72,.72)}if(rough)material.roughnessMap=rough;
+  material.bumpMap=null;material.needsUpdate=true;
+ });
+}
+loadPBR("Ground111",snowMat,22,44);
+loadPBR("Rock064",mats.rock,2.4,2.4);
+loadPBR("Metal064",mats.metal,2,2);
+loadPBR("Concrete049",mats.concrete,2,2);
+loadPBR("Wood099",mats.bark,2,3);
+loadPBR("Bricks113A",mats.building,2,2);
+
 // Winter railway materials are procedural and require no remote texture at runtime.
 const physicsFloor = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.08,-85));
 physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(115,.08,220),physicsFloor);
