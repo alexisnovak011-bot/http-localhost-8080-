@@ -121,7 +121,7 @@ const mats = {
   paintedMetal: material(0x416b5a,.48,.52),
   distantGround: material(0xffffff,.98), forestFloor: material(0xffffff,.98),
   dirt: material(0xffffff,.98), soil: material(0xffffff,.98),
-  asphaltAlt: material(0xffffff,.96), brickAltA: material(0xffffff,.9), brickAltB: material(0xffffff,.9),
+  asphaltAlt: material(0xffffff,.96), roadAlt: material(0xffffff,.96), brickAltA: material(0xffffff,.9), brickAltB: material(0xffffff,.9),
   concreteAltA: material(0xffffff,.95), concreteAltB: material(0xffffff,.95),
   corrugated: material(0xffffff,.48,.62), facadeAltA: material(0xffffff,.9), facadeAltB: material(0xffffff,.9),
   grassAltA: material(0xffffff,.98), grassAltB: material(0xffffff,.98),
@@ -317,7 +317,7 @@ pbr('Metal049A', mats.metalAlt, 2, 3, .5);
 pbr('MetalWalkway014', mats.walkway, 2, 8, .42);
 pbr('Plaster001', mats.plasterAltA, 3, 4, .34);
 pbr('Plaster007', mats.plasterAltB, 3, 4, .34);
-pbr('Road012A', mats.asphaltAlt, 7, 18, .34);
+pbr('Road012A', mats.roadAlt, 7, 18, .34);
 pbr('Rust009', mats.rustAlt, 2, 3, .62);
 pbr('Wood097', mats.woodAltA, 2, 4, .46);
 pbr('Wood098', mats.woodAltB, 2, 4, .46);
