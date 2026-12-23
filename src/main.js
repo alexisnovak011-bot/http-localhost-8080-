@@ -307,7 +307,7 @@ pbr('Ground109', mats.soil, 8, 8, .62);
  pbr('Metal064', mats.trim, 2, 3, .24);
 pbr('Ground107', mats.ballast, 9, 16, .58);
 pbr('Concrete047A', mats.tunnelCeiling, 3, 5, .28);
-pbr('Plastic006', mats.glass, 1, 1, .08);
+pbr('Facade021A', mats.glass, 1, 1, .08);
 pbr('Plastic006', mats.lamp, 1, 1, .08);
 pbr('Plastic006', mats.windowWarm, 1, 1, .08);
 
