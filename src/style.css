@@ -28,3 +28,17 @@ button span{float:right;font-size:19px;line-height:12px}
 .flash{position:absolute;inset:0;z-index:4;pointer-events:none;background:#ff354b;opacity:0;transition:opacity .12s}
 .flash.hit{opacity:.22}
 @media(max-width:390px){.hud{left:12px;right:12px}.brand{font-size:19px}.stats{gap:5px}.stats>div{min-width:61px;padding:7px 6px}.stats strong{font-size:20px}.panel{padding:26px 19px 21px}}
+
+/* Premium cinematic city-racer interface */
+.hud{left:clamp(12px,3vw,34px);right:clamp(12px,3vw,34px)}
+.brand{font-size:25px;letter-spacing:2px;text-shadow:0 3px 18px #000}.brand b{color:#f4ae6c}.brand small{color:#e0c6aa;letter-spacing:3.5px}
+.stats>div{border:1px solid #e6c6a044;background:linear-gradient(145deg,#101820c9,#080d12b8);border-radius:7px;box-shadow:0 8px 26px #0005}
+.stats small{color:#d1bda8}.coin-stat strong{color:#ffc875}
+.progress i{background:#f1a86b;box-shadow:0 0 14px #f1a86b}
+.overlay{background:linear-gradient(180deg,#0b11152b,#0b111577 62%,#080d12e8)}
+.panel{border:1px solid #e4b98c55;border-radius:8px;background:linear-gradient(145deg,#202a31ed,#0b1116f5);box-shadow:0 28px 100px #000b,inset 0 1px #ffffff18}
+.eyebrow{color:#f0b77f;letter-spacing:5px}h1{letter-spacing:2px;text-shadow:0 8px 30px #000b}h1 span{color:#f2ad70}
+.panel p{color:#c5c6c3}.record-line{border-color:#ffffff20;color:#b9b8b2}
+button{border-radius:5px;background:linear-gradient(100deg,#f3bd83,#dc8750);color:#1b1713;box-shadow:0 9px 28px #d7834b40}
+.controls-hint{color:#b4a99a}
+@media(max-width:390px){.brand{font-size:18px}.stats>div{min-width:57px}}
