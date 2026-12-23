@@ -1080,6 +1080,22 @@ function addObstacle(type,laneIndex,z) {
     box(group,1.45,1.35,1.15,mats.woodAlt,0,.72,0);
     for(let i=-1;i<=1;i++) box(group,.08,1.4,1.2,mats.yellow,i*.52,.72,.01);
     box(group,1.5,.12,1.2,mats.steel,0,1.42,0);
+  } else if(type==='pothole') {
+    const pit=new THREE.Mesh(new THREE.PlaneGeometry(1.9,2.2),mats.black);
+    pit.rotation.x=-Math.PI/2;pit.position.y=.035;group.add(pit);
+    for(const side of [-1,1]) {
+      box(group,.12,.12,2.3,mats.yellow,side*.98,.08,0);
+      for(let j=-1;j<=1;j++)box(group,.16,.13,.08,mats.black,side*.98,.15,j*.72);
+    }
+    box(group,1.75,.08,.12,mats.red,0,.09,-1.08);
+    box(group,1.75,.08,.12,mats.red,0,.09,1.08);
+  } else if(type==='spikes') {
+    for(let j=-2;j<=2;j++) {
+      const tooth=new THREE.Mesh(new THREE.ConeGeometry(.25,.72,5),mats.steel);
+      tooth.position.set(j*.31,.37,0);tooth.castShadow=true;group.add(tooth);
+      box(group,.34,.12,.65,mats.red,j*.31,.08,0);
+    }
+    box(group,1.8,.12,.72,mats.black,0,.02,0);
   } else {
     const bin=box(group,1.1,1.25,1.05,mats.blue,0,.67,0);
     box(group,1.18,.16,1.12,mats.black,0,1.35,0);
@@ -1309,7 +1325,7 @@ function animate() {
     spawnTimer-=dt;powerTimer-=dt;
     if(spawnTimer<=0) {
       const rowZ=-96,r=Math.random();
-      const obstacleType=r<.34?'train':r<.55?'barrier':r<.74?'slide':r<.88?'crate':'bin';
+      const obstacleType=r<.27?'train':r<.43?'barrier':r<.58?'slide':r<.71?'crate':r<.82?'bin':r<.91?'spikes':'pothole';
       const firstLane=Math.floor(Math.random()*3);
       const secondLane=(firstLane+1+Math.floor(Math.random()*2))%3;
       addObstacle(obstacleType,firstLane,rowZ);
@@ -1317,7 +1333,8 @@ function animate() {
       const pairChance=THREE.MathUtils.clamp((elapsed-12)/95,0,.48);
       const blocked=[firstLane];
       if(Math.random()<pairChance&&obstacleType!=='train') {
-        const secondType=Math.random()<.5?'barrier':Math.random()<.5?'crate':'bin';
+        const types=['barrier','crate','bin','spikes','pothole'];
+        const secondType=types[Math.floor(Math.random()*types.length)];
         addObstacle(secondType,secondLane,rowZ);
         blocked.push(secondLane);
       }
@@ -1333,7 +1350,7 @@ function animate() {
       const same=Math.abs(player.root.position.x-lanes[o.lane])<1.05;
       const dz=Math.abs(o.mesh.position.z-player.root.position.z);
       if(same&&dz<(o.type==='train'?7.6:1.0)) {
-        const safe=o.type==='slide'?slideTime>0:o.type==='barrier'?jumpY>1.18:o.type==='crate'||o.type==='bin'?jumpY>1.55:o.type==='train'?false:jumpY>1.45;
+        const safe=o.type==='slide'?slideTime>0:o.type==='barrier'?jumpY>1.18:o.type==='crate'||o.type==='bin'?jumpY>1.55:o.type==='pothole'?jumpY>.9:o.type==='spikes'?jumpY>1.25:o.type==='train'?false:jumpY>1.45;
         if(!safe) {
           if(shield>0){shield--;o.mesh.position.z=19;burst(player.root.position.x,1,2.5,0x55eaff,22);$('power-status').textContent='ЩИТ: '+shield}
           else {if(vibrationEnabled&&navigator.vibrate)navigator.vibrate([35,25,55]);burst(player.root.position.x,1,2.5,0xff5264,18);endRun();break}
