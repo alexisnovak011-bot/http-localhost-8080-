@@ -27,7 +27,7 @@ jobs:
           python3 - <<'PY'
           import os, urllib.request, zipfile, io
           os.makedirs("public/textures", exist_ok=True)
-          assets = ["Rock064","Bricks113A","Wood099","Concrete049","Metal064","Ground111"]
+          assets = ["Snow015","Rock056","Bricks113A","Wood099","Concrete049","Metal064"]
           headers = {"User-Agent": "ObstacleRush3D/1.0 (https://github.com/alexisnovak011-bot/http-localhost-8080-; mobile game textures)"}
           for asset in assets:
               filename = f"{asset}_1K-JPG.zip"
