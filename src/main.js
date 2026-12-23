@@ -593,6 +593,21 @@ function addTrack(g, center) {
       d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();ribs.setMatrixAt(n*2+(across>0?1:0),d.matrix);
     }
     ribs.instanceMatrix.needsUpdate=true;ribs.castShadow=false;g.add(ribs);
+    // Alternating reflective markers identify the drainage edge in low light.
+    const markerGeo=cachedGeometry('drain-edge-reflector',()=>new THREE.BoxGeometry(.045,.16,.34));
+    const reflectors=new THREE.InstancedMesh(markerGeo,mats.yellow,15);
+    for(let n=0;n<15;n++) {
+      d.position.set(drainX+side*.135,.245,-22.4+n*3.2);
+      d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();reflectors.setMatrixAt(n,d.matrix);
+    }
+    reflectors.instanceMatrix.needsUpdate=true;reflectors.castShadow=false;reflectors.receiveShadow=false;g.add(reflectors);
+    const boltGeo=cachedGeometry('drain-grate-bolt',()=>new THREE.CylinderGeometry(.025,.025,.025,8));
+    const grateBolts=new THREE.InstancedMesh(boltGeo,mats.steel,60);
+    for(let n=0;n<30;n++) for(const across of [-.085,.085]) {
+      d.position.set(drainX+across,.207,-23.2+n*1.6);
+      d.rotation.set(Math.PI/2,0,0);d.scale.set(1,1,1);d.updateMatrix();grateBolts.setMatrixAt(n*2+(across>0?1:0),d.matrix);
+    }
+    grateBolts.instanceMatrix.needsUpdate=true;grateBolts.castShadow=false;g.add(grateBolts);
   }
   // Paired trackside signal posts with stacked aspects and protective hoods.
   for(const side of [-1,1]) {
