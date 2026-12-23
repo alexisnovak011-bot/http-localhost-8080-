@@ -155,32 +155,40 @@ const physicsBody=physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.dynamic().se
 physicsWorld.createCollider(RAPIER.ColliderDesc.capsule(.45,.28).setFriction(.8),physicsBody);
 const runnerShadow=new THREE.Mesh(new THREE.CircleGeometry(.7,24),new THREE.MeshBasicMaterial({color:0x001018,transparent:true,opacity:.25}));runnerShadow.rotation.x=-Math.PI/2;runnerShadow.position.set(0,.015,2.15);scene.add(runnerShadow);
 
-const lanes=[-3,0,3],obstacles=[],coins=[],particles=[];
-let running=false,dist=0,speed=14,elapsed=0,spawnTimer=.9,playerY=0,targetLane=1,coinCount=0,swipe=null,shake=0,slideTimer=0;
+const lanes=[-3,0,3],obstacles=[],coins=[],particles=[],powerups=[];
+let running=false,dist=0,speed=14,elapsed=0,spawnTimer=.9,playerY=0,targetLane=1,coinCount=0,swipe=null,shake=0,slideTimer=0,magnetTimer=0,shieldCharges=0,powerupTimer=9;
 const clock=new THREE.Clock();
 function spawnObstacle(z){
  const lane=Math.floor(Math.random()*3),r=Math.random();let mesh,type;
- if(r<.34){mesh=new THREE.Mesh(new THREE.BoxGeometry(1.25,.9,.95),mats.red);mesh.position.y=.46;type='block';}
- else if(r<.68){mesh=new THREE.Group();const panel=new THREE.Mesh(new THREE.BoxGeometry(1.35,1.65,.35),mats.orange);panel.position.y=.85;mesh.add(panel);const postMat=mat(0x303a44);for(const x of [-.72,.72]){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.9,.45),postMat);post.position.set(x,.95,0);mesh.add(post)}type='barrier';}
- else if(r<.82){mesh=new THREE.Group();const beam=new THREE.Mesh(new THREE.BoxGeometry(1.75,.28,.42),mats.orange);beam.position.y=1.13;mesh.add(beam);for(const x of [-.78,.78]){const post=new THREE.Mesh(new THREE.BoxGeometry(.13,1.15,.42),mats.metal);post.position.set(x,.56,0);mesh.add(post)}const warning=new THREE.Mesh(new THREE.BoxGeometry(1.35,.055,.44),mats.red);warning.position.set(0,1.13,-.01);mesh.add(warning);type='slide';}
- else {mesh=new THREE.Group();const drum=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.95,12),mats.purple);drum.rotation.z=Math.PI/2;drum.position.y=.48;mesh.add(drum);const stripe=new THREE.Mesh(new THREE.TorusGeometry(.42,.055,7,18),mats.orange);stripe.position.y=.48;stripe.rotation.y=Math.PI/2;mesh.add(stripe);type='barrel';}
+ if(r<.26){mesh=new THREE.Mesh(new THREE.BoxGeometry(1.25,.9,.95),mats.red);mesh.position.y=.46;type='block';}
+ else if(r<.56){mesh=new THREE.Group();const panel=new THREE.Mesh(new THREE.BoxGeometry(1.35,1.65,.35),mats.orange);panel.position.y=.85;mesh.add(panel);const postMat=mat(0x303a44);for(const x of [-.72,.72]){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.9,.45),postMat);post.position.set(x,.95,0);mesh.add(post)}type='barrier';}
+ else if(r<.72){mesh=new THREE.Group();const beam=new THREE.Mesh(new THREE.BoxGeometry(1.75,.28,.42),mats.orange);beam.position.y=1.13;mesh.add(beam);for(const x of [-.78,.78]){const post=new THREE.Mesh(new THREE.BoxGeometry(.13,1.15,.42),mats.metal);post.position.set(x,.56,0);mesh.add(post)}const warning=new THREE.Mesh(new THREE.BoxGeometry(1.35,.055,.44),mats.red);warning.position.set(0,1.13,-.01);mesh.add(warning);type='slide';}
+ else if(r<.87){mesh=new THREE.Group();const drum=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.95,12),mats.purple);drum.rotation.z=Math.PI/2;drum.position.y=.48;mesh.add(drum);const stripe=new THREE.Mesh(new THREE.TorusGeometry(.42,.055,7,18),mats.orange);stripe.position.y=.48;stripe.rotation.y=Math.PI/2;mesh.add(stripe);type='barrel';}
+ else {mesh=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.35,3.15,15),mat(0x25445c,.45,.45));body.position.y=1.58;mesh.add(body);const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.38,.22,15.02),mats.orange);stripe.position.y=1.15;mesh.add(stripe);for(let z0=-6;z0<=6;z0+=3){const window=new THREE.Mesh(new THREE.BoxGeometry(2.36,.62,.08),mats.glass);window.position.set(0,2.25,z0);mesh.add(window)}type='train';}
  mesh.position.x=lanes[lane];mesh.position.z=z;mesh.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(mesh);obstacles.push({mesh,lane,type});
 }
-function spawnCoin(z){
- const lane=Math.floor(Math.random()*3),group=new THREE.Group();
+function spawnCoin(z,laneOverride=null){
+ const lane=laneOverride===null?Math.floor(Math.random()*3):laneOverride,group=new THREE.Group();
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.31,.095,9,20),mats.gold);group.add(ring);
  const core=new THREE.Mesh(new THREE.CircleGeometry(.22,20),mat(0xffe78a,.25,.35));core.position.z=-.015;group.add(core);
  group.position.set(lanes[lane],1.3,z);scene.add(group);coins.push({mesh:group,lane});
 }
+function spawnCoinTrail(z,lane){for(let i=0;i<6;i++)spawnCoin(z-i*3.1,lane)}
+function spawnPowerup(z){
+ const lane=Math.floor(Math.random()*3),g=new THREE.Group();
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.38,.09,9,24),mats.cyan);g.add(ring);
+ const core=new THREE.Mesh(new THREE.OctahedronGeometry(.27,1),mat(0x9dffdc,.25,.35,{emissive:0x168c75,emissiveIntensity:.7}));g.add(core);
+ g.position.set(lanes[lane],1.45,z);scene.add(g);powerups.push({mesh:g,type:Math.random()<.58?'magnet':'shield',lane});
+}
 function burst(x,y,z,color=0x55eaff,count=10){
  for(let i=0;i<count;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045+Math.random()*.045,6,6),new THREE.MeshBasicMaterial({color,transparent:true}));m.position.set(x,y,z);scene.add(m);particles.push({mesh:m,v:new THREE.Vector3((Math.random()-.5)*5,Math.random()*5,(Math.random()-.5)*5),life:.55+Math.random()*.35});}
 }
-function clearRunObjects(){for(const o of obstacles)scene.remove(o.mesh);for(const c of coins)scene.remove(c.mesh);for(const p of particles)scene.remove(p.mesh);obstacles.length=0;coins.length=0;particles.length=0;}
+function clearRunObjects(){for(const o of obstacles)scene.remove(o.mesh);for(const c of coins)scene.remove(c.mesh);for(const p of particles)scene.remove(p.mesh);for(const p of powerups)scene.remove(p.mesh);obstacles.length=0;coins.length=0;particles.length=0;powerups.length=0;}
 function reset(){
- clearRunObjects();dist=0;speed=14;elapsed=0;spawnTimer=.85;playerY=0;physicsBody.setTranslation({x:0,y:.73,z:2.15},true);physicsBody.setLinvel({x:0,y:0,z:0},true);physicsBody.wakeUp();targetLane=1;coinCount=0;shake=0;
+ clearRunObjects();dist=0;speed=14;elapsed=0;spawnTimer=.85;playerY=0;magnetTimer=0;shieldCharges=0;powerupTimer=9;physicsBody.setTranslation({x:0,y:.73,z:2.15},true);physicsBody.setLinvel({x:0,y:0,z:0},true);physicsBody.wakeUp();targetLane=1;coinCount=0;shake=0;
  runner.position.set(0,0,2.15);runner.rotation.set(0,0,0);runner.scale.set(1,1,1);runnerShadow.position.x=0;slideTimer=0;
  $('distance').textContent='0 м';$('coins').textContent='0';$('progress').style.width='0%';
- for(let i=0;i<5;i++){spawnObstacle(-25-i*19);if(i%2===0)spawnCoin(-34-i*24)}
+ for(let i=0;i<5;i++){spawnObstacle(-25-i*19);if(i%2===0)spawnCoinTrail(-34-i*24,Math.floor(Math.random()*3))}
  running=true;$('overlay').classList.add('hidden');$('touch-hint').style.opacity='.8';
 }
 function jump(){if(running&&playerY<=.035&&physicsBody.linvel().y<.25){physicsBody.applyImpulse({x:0,y:8.2,z:0},true);burst(runner.position.x,.12,2.1,0x4deaff,5)}}
@@ -218,14 +226,15 @@ function animate(){
   runner.rotation.x=Math.sin(elapsed*13)*.025;
   runnerShadow.position.x=runner.position.x;runnerShadow.scale.setScalar(1-playerY*.16);runnerShadow.material.opacity=.25-playerY*.07;
   if(playerY<.03){legs[0].rotation.x=Math.sin(elapsed*13)*.58;legs[1].rotation.x=-legs[0].rotation.x;arms[0].rotation.x=-legs[0].rotation.x*.7;arms[1].rotation.x=-legs[1].rotation.x*.7}
-  spawnTimer-=dt;if(spawnTimer<=0){spawnObstacle(-100);if(Math.random()<.82)spawnCoin(-112);spawnTimer=Math.max(.72,1.42-elapsed*.006)}
+  spawnTimer-=dt;powerupTimer-=dt;if(spawnTimer<=0){spawnObstacle(-100);if(Math.random()<.82)spawnCoinTrail(-112,Math.floor(Math.random()*3));spawnTimer=Math.max(.72,1.42-elapsed*.006)}if(powerupTimer<=0){if(Math.random()<.72)spawnPowerup(-92);powerupTimer=14+Math.random()*9}
   for(let i=obstacles.length-1;i>=0;i--){
    const o=obstacles[i];o.mesh.position.z+=speed*dt;if(o.type==='barrel')o.mesh.rotation.z+=dt*2;
    if(o.mesh.position.z>8){scene.remove(o.mesh);obstacles.splice(i,1);continue}
-   const same=Math.abs(o.mesh.position.x-runner.position.x)<.88,near=Math.abs(o.mesh.position.z-runner.position.z)<.78;
-   const safe=o.type==='slide'?slideTimer>0:o.type==='barrier'?playerY>1.82:o.type==='block'?playerY>1.05:playerY>1.42;
-   if(same&&near&&!safe){burst(runner.position.x,1,2.1,0xff5264,18);finish();break}
+   const same=Math.abs(o.mesh.position.x-runner.position.x)<(o.type==='train'?1.55:.88),near=Math.abs(o.mesh.position.z-runner.position.z)<(o.type==='train'?8.1:.78);
+   const safe=o.type==='slide'?slideTimer>0:o.type==='barrier'?playerY>1.82:o.type==='block'?playerY>1.05:o.type==='train'?false:playerY>1.42;
+   if(same&&near&&!safe){if(shieldCharges>0){shieldCharges--;o.mesh.position.z=-999;burst(runner.position.x,1,2.1,0x55eaff,22);$('power-status').textContent='ЩИТ: '+shieldCharges}else{burst(runner.position.x,1,2.1,0xff5264,18);finish();break}}
   }
+  if(magnetTimer>0){for(const c of coins){const dx=runner.position.x-c.mesh.position.x,dz=runner.position.z-c.mesh.position.z;if(Math.abs(dz)<18){c.mesh.position.x+=dx*Math.min(1,dt*4);c.mesh.position.z+=dz*Math.min(1,dt*1.5)}}}
   for(let i=coins.length-1;i>=0;i--){
    const c=coins[i];c.mesh.position.z+=speed*dt;c.mesh.rotation.y+=dt*3.5;c.mesh.position.y=1.3+Math.sin(t*5+i)*.08;
    if(c.mesh.position.z>8){scene.remove(c.mesh);coins.splice(i,1);continue}
@@ -233,6 +242,18 @@ function animate(){
   }
   for(const d of dashes)d.position.z+=speed*dt;if(dashes.length&&dashes[0].position.z>12)for(const d of dashes)d.position.z-=288;
   for(const s of scenery){s.position.z+=speed*dt;if(s.position.z>18)s.position.z-=390}
+ }
+ if(running){
+  for(let i=powerups.length-1;i>=0;i--){
+   const p=powerups[i];p.mesh.position.z+=speed*dt;p.mesh.rotation.y+=dt*2.8;p.mesh.position.y=1.45+Math.sin(t*4+i)*.12;
+   if(p.mesh.position.z>8){scene.remove(p.mesh);powerups.splice(i,1);continue}
+   if(Math.abs(p.mesh.position.x-runner.position.x)<.9&&Math.abs(p.mesh.position.z-runner.position.z)<1.15){
+    if(p.type==='magnet'){magnetTimer=10;burst(p.mesh.position.x,1.4,p.mesh.position.z,0x55eaff,16);$('power-status').textContent='МАГНИТ 10с'}
+    else{shieldCharges=Math.min(2,shieldCharges+1);burst(p.mesh.position.x,1.4,p.mesh.position.z,0x9dffdc,16);$('power-status').textContent='ЩИТ: '+shieldCharges}
+    scene.remove(p.mesh);powerups.splice(i,1);
+   }
+  }
+  magnetTimer=Math.max(0,magnetTimer-dt);if(magnetTimer<=0&&$('power-status').textContent.startsWith('МАГНИТ'))$('power-status').textContent=shieldCharges?'ЩИТ: '+shieldCharges:'';
  }
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.mesh.position.addScaledVector(p.v,dt);p.v.y-=9*dt;p.mesh.material.opacity=Math.max(0,p.life);if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}
  const followX=runner.position.x*.48;
