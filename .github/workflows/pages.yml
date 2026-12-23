@@ -22,6 +22,30 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Download free CC0 PBR texture sets (ambientCG)
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request, zipfile, io
+          os.makedirs("public/textures", exist_ok=True)
+          assets = ["Rock064","Bricks113A","Wood099","Concrete049","Metal064","Ground111"]
+          headers = {"User-Agent": "ObstacleRush3D/1.0 (https://github.com/alexisnovak011-bot/http-localhost-8080-; mobile game textures)"}
+          for asset in assets:
+              filename = f"{asset}_1K-JPG.zip"
+              url = "https://ambientcg.com/get?file=" + filename
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=90) as response:
+                  data = response.read()
+              with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                  for name in archive.namelist():
+                      base = os.path.basename(name)
+                      if base.startswith(asset + "_1K-JPG_") and base.lower().endswith((".jpg", ".jpeg")) and any(k in base for k in ("_Color.", "_NormalGL.", "_Roughness.")):
+                          with archive.open(name) as src, open(os.path.join("public/textures", base), "wb") as dst:
+                              dst.write(src.read())
+              found = [n for n in os.listdir("public/textures") if n.startswith(asset + "_1K-JPG_")]
+              if not found:
+                  raise RuntimeError(f"No PBR maps extracted for {asset}")
+              print(asset, len(found), "maps")
+          PY
       - name: Build
         run: npm run build
       - name: Upload Pages artifact
