@@ -440,15 +440,21 @@ const segmentLength = 48, segmentCount = mobile() ? 7 : 10;
 
 function box(parent, w, h, d, mat, x, y, z, cast=true) {
   const geometry = cachedGeometry('box:'+w+','+h+','+d,()=>new THREE.BoxGeometry(w,h,d));
-  const uv = geometry.attributes.uv;
-  const faceScale = [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
-  for (let face=0; face<6; face++) {
-    const [su,sv] = faceScale[face];
-    for (let vertex=face*4; vertex<face*4+4; vertex++) {
-      uv.setXY(vertex, uv.getX(vertex)*su, uv.getY(vertex)*sv);
+  // Cached geometries are shared by many meshes: scale their UVs exactly
+  // once. Re-multiplying shared UVs on every box creation caused runaway
+  // texture coordinates and repeated GPU buffer uploads during world builds.
+  if (!geometry.userData.worldUvScaled) {
+    const uv = geometry.attributes.uv;
+    const faceScale = [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
+    for (let face=0; face<6; face++) {
+      const [su,sv] = faceScale[face];
+      for (let vertex=face*4; vertex<face*4+4; vertex++) {
+        uv.setXY(vertex, uv.getX(vertex)*su, uv.getY(vertex)*sv);
+      }
     }
+    uv.needsUpdate = true;
+    geometry.userData.worldUvScaled = true;
   }
-  uv.needsUpdate = true;
   const mesh = new THREE.Mesh(geometry, mat);
   mesh.position.set(x,y,z);
   mesh.castShadow = cast; mesh.receiveShadow = true;
@@ -456,9 +462,14 @@ function box(parent, w, h, d, mat, x, y, z, cast=true) {
 }
 function plane(parent, w, h, mat, x, y, z, horizontal=false) {
   const geometry = cachedGeometry('plane:'+w+','+h,()=>new THREE.PlaneGeometry(w,h));
-  const uv = geometry.attributes.uv;
-  for (let i=0; i<uv.count; i++) uv.setXY(i, uv.getX(i)*w, uv.getY(i)*h);
-  uv.needsUpdate = true;
+  // As with box geometries, the cached plane's world-scale UVs must only
+  // be written once, not multiplied again for every recycled segment.
+  if (!geometry.userData.worldUvScaled) {
+    const uv = geometry.attributes.uv;
+    for (let i=0; i<uv.count; i++) uv.setXY(i, uv.getX(i)*w, uv.getY(i)*h);
+    uv.needsUpdate = true;
+    geometry.userData.worldUvScaled = true;
+  }
   const mesh = new THREE.Mesh(geometry, mat);
   if (horizontal) mesh.rotation.x = -Math.PI/2;
   mesh.position.set(x,y,z); mesh.receiveShadow = true; parent.add(mesh); return mesh;
