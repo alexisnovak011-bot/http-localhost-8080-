@@ -375,8 +375,20 @@ const skinCatalog=[
 ];
 const level=()=>Math.floor(xp/500)+1;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-let daily=(()=>{try{const d=JSON.parse(store.get('or3d_daily','{}'));return d.date===today()?d:{date:today(),coins:0,distance:0,powers:0,claimed:[]}}catch{return {date:today(),coins:0,distance:0,powers:0,claimed:[]}}})();
+let daily=(()=>{try{const d=JSON.parse(store.get('or3d_daily','{}'));return d.date===today()?{runs:0,jumps:0,slides:0,claimed:[],...d}:{date:today(),coins:0,distance:0,powers:0,runs:0,jumps:0,slides:0,claimed:[]}}catch{return {date:today(),coins:0,distance:0,powers:0,runs:0,jumps:0,slides:0,claimed:[]}}})();
 const saveDaily=()=>store.set('or3d_daily',JSON.stringify(daily));
+let loginReward=(()=>{try{return JSON.parse(store.get('or3d_login_reward','{}'))}catch{return {lastClaim:'',streak:0}}})();
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const loginRewardValue=()=>Math.min(200,50+Math.max(0,loginReward.streak-1)*25);
+const loginReady=()=>loginReward.lastClaim!==today();
+function claimLoginReward(){
+ if(!loginReady())return;
+ loginReward.streak=loginReward.lastClaim===yesterday()?Math.min(7,(loginReward.streak||0)+1):1;
+ loginReward.lastClaim=today();const reward=loginRewardValue();
+ totalCoins+=reward;xp+=reward;
+ store.set('or3d_login_reward',JSON.stringify(loginReward));store.set('or3d_coins',totalCoins);store.set('or3d_xp',xp);
+ refreshWallet();showInfo('missions');
+}
 let doubleTime=0,dailySaveTick=0;
 let lane = 1, laneTarget = 1, jumpY = 0, jumpV = 0, slideTime = 0;
 let hitReact=0,hitDirection=1,animBlend=0,runPhase=0;
@@ -1277,8 +1289,8 @@ function removeMesh(mesh) {
   mesh.traverse(o=>{if(o.isMesh){if(o.geometry&&!sharedGeometries.has(o.geometry))o.geometry.dispose();if(Array.isArray(o.material)){for(const m of o.material)if(!sharedMaterials.has(m)&&!Object.values(mats).includes(m)&&!graffitiMats.includes(m))m.dispose()}else if(o.material&&!sharedMaterials.has(o.material)&&!Object.values(mats).includes(o.material)&&!graffitiMats.includes(o.material))o.material.dispose()}});
 }
 function changeLane(dir) { if(!running)return; laneTarget=THREE.MathUtils.clamp(laneTarget+dir,0,2); }
-function jump() { if(running && jumpY<.04 && slideTime<=0){jumpV=10.4;} }
-function slide() { if(running && jumpY<.5)slideTime=.78; }
+function jump() { if(running && jumpY<.04 && slideTime<=0){jumpV=10.4;daily.jumps=(daily.jumps||0)+1;} }
+function slide() { if(running && jumpY<.5){slideTime=.78;daily.slides=(daily.slides||0)+1;} }
 function pauseRun() {
   if (!running || paused) return;
   paused = true; running = false;
@@ -1298,7 +1310,9 @@ function missionList(){
  return [
   {id:'coins',name:'Монетный дождь',desc:'Собери 30 монет сегодня.',value:Math.min(daily.coins,30)+' / 30',done:daily.coins>=30,reward:100},
   {id:'distance',name:'Длинная дистанция',desc:'Пробеги 1 500 метров сегодня.',value:Math.min(Math.floor(daily.distance),1500)+' / 1 500 м',done:daily.distance>=1500,reward:150},
-  {id:'powers',name:'Энергия маршрута',desc:'Подбери 3 бонуса сегодня.',value:Math.min(daily.powers,3)+' / 3',done:daily.powers>=3,reward:120}
+  {id:'powers',name:'Энергия маршрута',desc:'Подбери 3 бонуса сегодня.',value:Math.min(daily.powers,3)+' / 3',done:daily.powers>=3,reward:120},
+  {id:'jumps',name:'Прыжковая серия',desc:'Выполни 10 прыжков сегодня.',value:Math.min(daily.jumps||0,10)+' / 10',done:(daily.jumps||0)>=10,reward:90},
+  {id:'slides',name:'На низком старте',desc:'Сделай 8 подкатов сегодня.',value:Math.min(daily.slides||0,8)+' / 8',done:(daily.slides||0)>=8,reward:90}
  ].map(m=>({...m,claimed:(daily.claimed||[]).includes(m.id)}));
 }
 function showInfo(kind) {
@@ -1306,7 +1320,7 @@ function showInfo(kind) {
  $('info-eyebrow').textContent=kind==='missions'?'ЕЖЕДНЕВНЫЕ ЦЕЛИ':kind==='garage'?'МАГАЗИН ОБРАЗОВ':'ПАРАМЕТРЫ ИГРЫ';
  $('info-title').textContent=kind==='missions'?'ЗАДАНИЯ':kind==='garage'?'ГАРАЖ':'НАСТРОЙКИ';
  if(kind==='missions'){
-  content.innerHTML='<div class="progress-summary">УРОВЕНЬ '+level()+' · '+xp+' XP · '+totalCoins+' МОНЕТ</div>'+missionList().map(m=>'<div class="info-row"><b>'+m.name+'</b><span>'+m.desc+'</span><span class="info-value">'+m.value+' · НАГРАДА '+m.reward+'</span><button class="secondary-btn" data-claim="'+m.id+'" '+(!m.done||m.claimed?'disabled':'')+'>'+(m.claimed?'ПОЛУЧЕНО':m.done?'ЗАБРАТЬ НАГРАДУ':'В ПРОЦЕССЕ')+'</button></div>').join('');
+  content.innerHTML='<div class="progress-summary">УРОВЕНЬ '+level()+' · '+xp+' XP · '+totalCoins.toLocaleString('ru-RU')+' МОНЕТ</div><div class="info-row login-reward"><b>ЕЖЕДНЕВНЫЙ ПОДАРОК · СЕРИЯ '+(loginReward.streak||0)+' ДН.</b><span>'+(loginReady()?'Забери награду за вход сегодня. Серия до 7 дней увеличивает выплату.':'Сегодня подарок уже получен. Возвращайся завтра!')+'</span><span class="info-value">'+(loginReady()?loginRewardValue()+' МОНЕТ':'ПОЛУЧЕНО СЕГОДНЯ')+'</span><button class="secondary-btn" data-daily-reward '+(loginReady()?'':'disabled')+'>'+(loginReady()?'ЗАБРАТЬ ПОДАРОК':'ВОЗВРАЩАЙСЯ ЗАВТРА')+'</button></div><h3 class="shop-section-title">ЕЖЕДНЕВНЫЕ МИССИИ</h3>'+missionList().map(m=>'<div class="info-row"><b>'+m.name+'</b><span>'+m.desc+'</span><span class="info-value">'+m.value+' · НАГРАДА '+m.reward+'</span><button class="secondary-btn" data-claim="'+m.id+'" '+(!m.done||m.claimed?'disabled':'')+'>'+(m.claimed?'ПОЛУЧЕНО':m.done?'ЗАБРАТЬ НАГРАДУ':'В ПРОЦЕССЕ')+'</button></div>').join('');
  }else if(kind==='garage'){
   content.innerHTML='<div class="progress-summary">БАЛАНС: '+totalCoins.toLocaleString('ru-RU')+' МОНЕТ · ОТКРЫТО '+ownedSkins.size+'/'+skinCatalog.length+'</div><h3 class="shop-section-title">ОБРАЗЫ БЕГУНА</h3>'+skinCatalog.map((s,i)=>'<div class="info-row"><b>'+s.name+'</b><span>Уникальная экипировка персонажа</span><span class="info-value">'+(s.cost?s.cost+' МОНЕТ':'БЕСПЛАТНО')+'</span><button class="secondary-btn skin-action" data-skin="'+i+'">'+(selectedSkin===i?'ВЫБРАНО':ownedSkins.has(i)?'ВЫБРАТЬ':totalCoins>=s.cost?'КУПИТЬ':'НУЖНО ЕЩЁ '+(s.cost-totalCoins))+'</button></div>').join('')+'<h3 class="shop-section-title">УЛУЧШЕНИЯ НАВСЕГДА</h3>'+upgradeCatalog.map(u=>{const lv=upgradeLevels[u.id],cost=upgradeCost(u);return '<div class="info-row"><b>'+u.name+' · УРОВЕНЬ '+lv+'/'+u.max+'</b><span>'+u.desc+'</span><span class="info-value">'+u.effect(lv)+(lv<u.max?' · СЛЕДУЮЩИЙ: '+u.effect(lv+1):' · МАКСИМУМ')+'</span><button class="secondary-btn" data-upgrade="'+u.id+'" '+(lv>=u.max||totalCoins<cost?'disabled':'')+'>'+(lv>=u.max?'МАКСИМУМ':totalCoins>=cost?'УЛУЧШИТЬ · '+cost+' МОНЕТ':'НУЖНО ЕЩЁ '+(cost-totalCoins))+'</button></div>'}).join('');
  }else{
@@ -1333,7 +1347,7 @@ function startRun() {
 function endRun() {
   if(!running)return;
   hitReact=.72;hitDirection=(Math.random()<.5?-1:1);shake=.48;
-  running=false;paused=false;
+  running=false;paused=false;daily.runs=(daily.runs||0)+1;
   const earnedXP=Math.floor(distance/10)+coins*3;xp+=earnedXP;store.set('or3d_xp',xp);saveDaily();
   $('pause-overlay').classList.add('hidden');$('touch-controls').style.display='none';$('pause-button').style.display='none';
   const score=Math.floor(distance);
@@ -1373,6 +1387,7 @@ $('garage-open').addEventListener('click',()=>showInfo('garage'));
 $('settings-open').addEventListener('click',()=>showInfo('settings'));
 $('info-close').addEventListener('click',()=>$('info-overlay').classList.add('hidden'));
 $('info-content').addEventListener('click',e=>{
+ if(e.target.closest('[data-daily-reward]')){claimLoginReward();return}
  const claim=e.target.closest('[data-claim]');
  if(claim){const m=missionList().find(x=>x.id===claim.dataset.claim);if(m&&m.done&&!m.claimed){
   daily.claimed.push(m.id);totalCoins+=m.reward;xp+=m.reward;
