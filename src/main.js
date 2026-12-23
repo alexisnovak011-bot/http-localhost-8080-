@@ -75,12 +75,12 @@ const lowPowerDevice = () => mobile() && (
 );
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  // Avoid costly multisampling on phones; the reduced render scale is smoother.
-  antialias: !mobile() && !lowPowerDevice(),
+  // Keep MSAA on capable phones for clean edges; only genuinely weak devices skip it.
+  antialias: !lowPowerDevice(),
   powerPreference: 'high-performance'
 });
 let adaptiveScale=1;
-const basePixelRatio=()=>Math.min(devicePixelRatio||1,lowPowerDevice()?1.08:mobile()?1.38:1.85);
+const basePixelRatio=()=>Math.min(devicePixelRatio||1,lowPowerDevice()?1.28:mobile()?1.8:2);
 const pixelRatio=()=>basePixelRatio()*adaptiveScale;
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
@@ -166,7 +166,7 @@ const textureRoot = import.meta.env.BASE_URL + 'textures/';
 // enabled there to avoid shimmer, but reserve high anisotropy for stronger devices.
 const textureAnisotropy = Math.min(
   renderer.capabilities.getMaxAnisotropy(),
-  lowPowerDevice() ? 2 : mobile() ? 8 : 12
+  lowPowerDevice() ? 3 : mobile() ? 12 : 16
 );
 function configureTexture(tex, color=false, rx=1, ry=1) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -323,18 +323,29 @@ applyFallback(mats.soil,'#6d6252',52,'surface',8,8);
 // unrelated surfaces: asphalt stays asphalt, facades stay masonry/plaster,
 // and glass/emissive gameplay colours remain clean, untinted materials.
 if(mobile()) {
-  pbr('Asphalt001', mats.asphalt, 1, 1, .32);
-  pbr('Concrete049', mats.platform, 1, 1, .38);
-  pbr('Bricks113A', mats.brick, 1, 1, .46);
-  pbr('Concrete031', mats.concrete, 1, 1, .38);
-  pbr('MetalPlates001', mats.steel, 1, 1, .42);
-  pbr('Metal064', mats.train, 1, 1, .32);
-  pbr('Wood099', mats.wood, 1, 1, .42);
-  pbr('Bark014', mats.bark, 1, 1, .62);
-  pbr('Grass001', mats.grass, 1, 1, .48);
-  pbr('Rock064', mats.rock, 1, 1, .58);
-  pbr('TactilePaving004', mats.tactile, 1, 1, .32);
-  pbr('Ground107', mats.gravel, 1, 1, .62);
+  // Weak phones load only the six most visible material sets; the rest retain
+  // their detailed procedural maps instead of exhausting GPU memory.
+  if(lowPowerDevice()) {
+    pbr('Asphalt001', mats.asphalt, 1, 1, .32);
+    pbr('Concrete049', mats.platform, 1, 1, .38);
+    pbr('Bricks113A', mats.brick, 1, 1, .46);
+    pbr('MetalPlates001', mats.steel, 1, 1, .42);
+    pbr('Metal064', mats.train, 1, 1, .32);
+    pbr('TactilePaving004', mats.tactile, 1, 1, .32);
+  } else {
+    pbr('Asphalt001', mats.asphalt, 1, 1, .32);
+    pbr('Concrete049', mats.platform, 1, 1, .38);
+    pbr('Bricks113A', mats.brick, 1, 1, .46);
+    pbr('Concrete031', mats.concrete, 1, 1, .38);
+    pbr('MetalPlates001', mats.steel, 1, 1, .42);
+    pbr('Metal064', mats.train, 1, 1, .32);
+    pbr('Wood099', mats.wood, 1, 1, .42);
+    pbr('Bark014', mats.bark, 1, 1, .62);
+    pbr('Grass001', mats.grass, 1, 1, .48);
+    pbr('Rock064', mats.rock, 1, 1, .58);
+    pbr('TactilePaving004', mats.tactile, 1, 1, .32);
+    pbr('Ground107', mats.gravel, 1, 1, .62);
+  }
 } else {
   pbr('Asphalt001', mats.asphalt, 1, 1, .32);
   pbr('Concrete049', mats.platform, 1, 1, .38);
@@ -1850,7 +1861,9 @@ let lastFrameTime=0,qualitySampleTime=0,qualityFrames=0;
 function animate(now=0) {
   requestAnimationFrame(animate);
   if(document.hidden){clock.getDelta();lastFrameTime=0;return}
-  const frameInterval=running?(mobile()?1000/30:1000/60):1000/30;
+  // Run at 60 FPS on capable phones; reserve a stable 30 FPS profile for
+  // devices with very limited CPU/GPU memory.
+  const frameInterval=running?(lowPowerDevice()?1000/30:1000/60):1000/30;
   if(now-lastFrameTime<frameInterval)return;
   lastFrameTime=now;
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
@@ -1858,8 +1871,12 @@ function animate(now=0) {
   if(qualitySampleTime>=2.5){
     const fps=qualityFrames/qualitySampleTime;
     const previous=adaptiveScale;
-    if(fps<(mobile()?23:42))adaptiveScale=Math.max(mobile()?.84:.78,adaptiveScale-.04);
-    else if(fps>(mobile()?30:54))adaptiveScale=Math.min(1,adaptiveScale+.05);
+    const lowPower=lowPowerDevice();
+    const minScale=lowPower?.82:mobile()?.88:.78;
+    const lowFps=lowPower?23:mobile()?48:42;
+    const highFps=lowPower?29:mobile()?56:54;
+    if(fps<lowFps)adaptiveScale=Math.max(minScale,adaptiveScale-.035);
+    else if(fps>highFps)adaptiveScale=Math.min(1.05,adaptiveScale+.025);
     if(adaptiveScale!==previous){renderer.setPixelRatio(pixelRatio());renderer.setSize(innerWidth,innerHeight,false)}
     qualitySampleTime=0;qualityFrames=0;
   }
