@@ -294,15 +294,39 @@ function addCity(g, seed) {
       // Recessed-looking window grid and occasional warm interior lights.
       const windows=new THREE.InstancedMesh(windowGeo,mats.glass,48);
       const lights=new THREE.InstancedMesh(litGeo,mats.windowWarm,24);
-      const d=new THREE.Object3D();let n=0,ln=0;
+      // Raised metal frames, deep sills and lintels give every opening real depth.
+      const verticalFrame=new THREE.InstancedMesh(new THREE.BoxGeometry(.075,1.18,.16),mats.trim,96);
+      const horizontalFrame=new THREE.InstancedMesh(new THREE.BoxGeometry(.91,.075,.16),mats.steel,96);
+      const sills=new THREE.InstancedMesh(new THREE.BoxGeometry(1.02,.11,.24),mats.concrete,48);
+      const airCons=new THREE.InstancedMesh(new THREE.BoxGeometry(.58,.28,.34),mats.steel,18);
+      const d=new THREE.Object3D();let n=0,ln=0,vn=0,hn=0,sn=0,an=0;
       for(let floor=1.7;floor<h-1;floor+=2.35) {
         for(let col=-1;col<=1;col++) {
-          d.position.set(x+col*1.65,floor,z+6.01);d.updateMatrix();windows.setMatrixAt(n++,d.matrix);
-          if(((floor*3+col+b+seed)%5)===0){d.position.set(x+col*1.65,floor,z+6.045);d.scale.set(.72,.72,1);d.updateMatrix();lights.setMatrixAt(ln++,d.matrix);d.scale.set(1,1,1)}
+          const wx=x+col*1.65, wy=floor, wz=z+6.01;
+          d.position.set(wx,wy,wz);d.scale.set(1,1,1);d.updateMatrix();windows.setMatrixAt(n++,d.matrix);
+          for(const dx of [-.43,.43]) {
+            d.position.set(wx+dx,wy,wz+.035);d.scale.set(1,1,1);d.updateMatrix();verticalFrame.setMatrixAt(vn++,d.matrix);
+          }
+          for(const dy of [-.57,.57]) {
+            d.position.set(wx,wy+dy,wz+.035);d.scale.set(1,1,1);d.updateMatrix();horizontalFrame.setMatrixAt(hn++,d.matrix);
+          }
+          d.position.set(wx,wy-.66,wz+.055);d.scale.set(1,1,1);d.updateMatrix();sills.setMatrixAt(sn++,d.matrix);
+          if(((floor*3+col+b+seed)%5)===0) {
+            d.position.set(wx,wy,wz+.045);d.scale.set(.72,.72,1);d.updateMatrix();lights.setMatrixAt(ln++,d.matrix);
+          }
+          if(col===0 && Math.round(floor*10)%2===0 && an<18) {
+            d.position.set(wx,wy-.82,wz+.12);d.scale.set(1,1,1);d.updateMatrix();airCons.setMatrixAt(an++,d.matrix);
+          }
         }
       }
-      windows.count=n;windows.instanceMatrix.needsUpdate=true;g.add(windows);
-      lights.count=ln;lights.instanceMatrix.needsUpdate=true;g.add(lights);
+      for(const [mesh,count] of [[windows,n],[lights,ln],[verticalFrame,vn],[horizontalFrame,hn],[sills,sn],[airCons,an]]) {
+        mesh.count=count;mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);
+      }
+      // Continuous stone string-courses and roof coping break up the flat wall planes.
+      for(let floor=4.05;floor<h-1;floor+=4.7) {
+        box(g,w+.12,.13,.22,mats.concrete,x,floor,z+5.98,false);
+      }
+      box(g,w+.5,.22,12.25,mats.trim,x,h+.19,z,false);
       // Vertical facade fins, balconies and fire escapes break the box silhouette.
       for(const col of [-1,1]) {
         box(g,.12,h-.8,.16,mats.trim,x+col*(w*.42),h/2,z+6.12,false);
