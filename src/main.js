@@ -158,7 +158,15 @@ function configureTexture(tex, color=false, rx=1, ry=1) {
   return tex;
 }
 const pbrTextureCache = new Map();
+const assignedPbrTargets = new WeakSet();
 function pbr(id, target, rx=1, ry=1, bump=.55) {
+  // A material must own exactly one texture set. Reusing a target for several
+  // asynchronous loads caused unrelated surfaces to overwrite one another.
+  if (assignedPbrTargets.has(target)) {
+    console.error('[Obstacle Rush] Duplicate PBR material assignment blocked:', id, target);
+    return;
+  }
+  assignedPbrTargets.add(target);
   const root = textureRoot + id + '_1K-JPG_';
   const load = (name, srgb=false) => {
     const url = root + name + '.jpg';
@@ -167,15 +175,25 @@ function pbr(id, target, rx=1, ry=1, bump=.55) {
         url, tex => resolve(tex), undefined, () => resolve(null)
       )));
     }
+    // UVs carry world-scale tiling; texture repeat stays at 1 to avoid
+    // multiplying the repeat twice and creating tiny, noisy texture patches.
     return pbrTextureCache.get(url).then(base =>
-      base ? configureTexture(base.clone(), srgb, rx, ry) : null
+      base ? configureTexture(base.clone(), srgb, 1, 1) : null
     );
   };
   Promise.all([load('Color', true), load('NormalGL'), load('Roughness')]).then(([color, normal, rough]) => {
-    if (color) target.map = color;
-    if (!color || !normal || !rough) console.warn('[Obstacle Rush] Incomplete PBR set:', id, { color: !!color, normal: !!normal, roughness: !!rough });
-    if (normal) { target.normalMap = normal; target.normalScale.set(bump, bump); }
-    if (rough) target.roughnessMap = rough;
+    if (!color || !normal || !rough) {
+      console.warn('[Obstacle Rush] Incomplete PBR set; procedural material retained:', id,
+        { color: !!color, normal: !!normal, roughness: !!rough });
+      for (const tex of [color, normal, rough]) tex?.dispose();
+      return;
+    }
+    target.map = color;
+    target.normalMap = normal;
+    target.normalScale.set(bump, bump);
+    target.roughnessMap = rough;
+    // PBR albedo must not be multiplied by the old placeholder tint.
+    target.color.set(0xffffff);
     target.needsUpdate = true;
   });
 }
@@ -238,7 +256,8 @@ function fallbackSurface(base, seed, mode='surface') {
 }
 function applyFallback(target,color,seed,mode,rx,ry) {
   const maps=fallbackSurface(color,seed,mode);
-  for(const tex of [maps.map,maps.normal,maps.roughness]) tex.repeat.set(rx,ry);
+  // Fallback maps use the same world-space UV density as downloaded PBR maps.
+  for(const tex of [maps.map,maps.normal,maps.roughness]) tex.repeat.set(1,1);
   target.map=maps.map;target.normalMap=maps.normal;target.normalScale.set(.72,.72);
   target.roughnessMap=maps.roughness;target.needsUpdate=true;
 }
@@ -271,82 +290,63 @@ applyFallback(mats.forestFloor,'#5b5140',50,'surface',7,7);
 applyFallback(mats.dirt,'#78654d',51,'concrete',8,8);
 applyFallback(mats.soil,'#6d6252',52,'surface',8,8);
 
-pbr('Asphalt001', mats.asphalt, 7, 18, .35);
-pbr('Concrete049', mats.platform, 4, 14, .42);
-pbr('Bricks113A', mats.brick, 3, 3, .48);
-pbr('Concrete031', mats.concrete, 3, 5, .42);
-pbr('MetalPlates001', mats.steel, 2, 2, .5);
-pbr('Metal064', mats.train, 2, 3, .38);
-pbr('Wood099', mats.wood, 2, 5, .45);
-pbr('Wood051', mats.woodAlt, 2, 4, .58);
-pbr('Bark014', mats.bark, 1, 1, .72);
-pbr('Grass001', mats.grass, 3, 12, .62);
-pbr('Rock064', mats.rock, 2, 2, .68);
-pbr('TactilePaving004', mats.tactile, 2, 5, .35);
-// Expanded CC0 material library: stone paving, photogrammetric gravel,
-// weathered steel, oxidized metal and painted industrial panels.
-pbr('Ground107', mats.gravel, 10, 18, .72);
-pbr('Tiles142', mats.paving, 4, 16, .58);
-pbr('Concrete047A', mats.facadeStone, 3, 4, .52);
-pbr('Metal024', mats.rust, 2, 3, .64);
-pbr('Metal063', mats.oxidized, 2, 3, .58);
-pbr('PaintedMetal006', mats.paintedMetal, 2, 3, .46);
-// New photogrammetric outdoor ground surfaces for the previously empty horizon.
-pbr('Grass001', mats.distantGround, 8, 8, .46);
-pbr('Ground106', mats.forestFloor, 7, 7, .62);
-pbr('Ground091', mats.dirt, 8, 8, .56);
-pbr('Ground109', mats.soil, 8, 8, .62);
-// Additional locally verified ambientCG library: 24 more full PBR sets.
-pbr('Asphalt033', mats.asphaltAlt, 7, 18, .38);
-pbr('Bricks060', mats.brickAltA, 3, 3, .48);
-pbr('Bricks097', mats.brickAltB, 3, 3, .48);
-pbr('Concrete034', mats.concreteAltA, 3, 5, .42);
-pbr('Concrete048', mats.concreteAltB, 3, 5, .42);
-pbr('CorrugatedSteel009', mats.corrugated, 2, 4, .38);
-pbr('Facade022A', mats.facadeAltA, 3, 4, .4);
-pbr('Facade025A', mats.facadeAltB, 3, 4, .4);
-pbr('Grass004', mats.grassAltA, 3, 12, .55);
-pbr('Grass005', mats.grassAltB, 3, 12, .55);
-pbr('Ground054', mats.groundAltA, 8, 8, .58);
-pbr('Ground080', mats.groundAltB, 8, 8, .58);
-pbr('Ground106', mats.groundAltC, 7, 7, .58);
-pbr('Ground109', mats.groundAltD, 8, 8, .58);
-pbr('Ground110', mats.groundAltE, 8, 8, .58);
-pbr('Ground111', mats.groundAltF, 8, 8, .58);
-pbr('Metal049A', mats.metalAlt, 2, 3, .5);
-pbr('MetalWalkway014', mats.walkway, 2, 8, .42);
-pbr('Plaster001', mats.plasterAltA, 3, 4, .34);
-pbr('Plaster007', mats.plasterAltB, 3, 4, .34);
-pbr('Road012A', mats.roadAlt, 7, 18, .34);
-pbr('Rust009', mats.rustAlt, 2, 3, .62);
-pbr('Wood097', mats.woodAltA, 2, 4, .46);
-pbr('Wood098', mats.woodAltB, 2, 4, .46);
+// One semantic material per downloaded texture set. No target is shared by
+// unrelated surfaces: asphalt stays asphalt, facades stay masonry/plaster,
+// and glass/emissive gameplay colours remain clean, untinted materials.
+pbr('Asphalt001', mats.asphalt, 1, 1, .32);
+pbr('Concrete049', mats.platform, 1, 1, .38);
+pbr('Bricks113A', mats.brick, 1, 1, .46);
+pbr('Concrete031', mats.concrete, 1, 1, .38);
+pbr('MetalPlates001', mats.steel, 1, 1, .42);
+pbr('Metal064', mats.train, 1, 1, .32);
+pbr('Wood099', mats.wood, 1, 1, .42);
+pbr('Wood051', mats.woodAlt, 1, 1, .5);
+pbr('Bark014', mats.bark, 1, 1, .62);
+pbr('Grass001', mats.grass, 1, 1, .48);
+pbr('Rock064', mats.rock, 1, 1, .58);
+pbr('TactilePaving004', mats.tactile, 1, 1, .32);
+pbr('Ground107', mats.gravel, 1, 1, .62);
+pbr('Tiles142', mats.paving, 1, 1, .48);
+pbr('Concrete047A', mats.facadeStone, 1, 1, .42);
+pbr('Metal024', mats.rust, 1, 1, .54);
+pbr('Metal063', mats.oxidized, 1, 1, .48);
+pbr('PaintedMetal006', mats.paintedMetal, 1, 1, .38);
 
- // Complete PBR coverage for vegetation, painted surfaces, props and fabric.
- pbr('Foliage001', mats.foliage, 2, 2, .42);
- pbr('Foliage002', mats.foliageDeep, 2, 2, .48);
- pbr('Leaf001', mats.foliageLight, 2, 2, .34);
- pbr('ScatteredLeaves001', mats.forestFloor, 5, 5, .52);
- pbr('Plaster006', mats.facadeA, 3, 4, .38);
- pbr('Concrete047A', mats.facadeB, 3, 4, .42);
- pbr('Plaster006', mats.facadeC, 3, 4, .34);
- pbr('Plastic006', mats.rubber, 2, 2, .22);
- pbr('Plaster006', mats.yellow, 2, 2, .18);
- pbr('Plaster006', mats.red, 2, 2, .18);
- pbr('Plaster006', mats.blue, 2, 2, .18);
- pbr('Plaster006', mats.green, 2, 2, .18);
- pbr('Plaster006', mats.white, 2, 2, .14);
- pbr('Plastic006', mats.black, 2, 2, .18);
- pbr('Plastic006', mats.neon, 2, 2, .12);
- pbr('Plastic006', mats.gold, 1, 1, .12);
- pbr('Metal064', mats.trim, 2, 3, .24);
-pbr('Ground107', mats.ballast, 9, 16, .58);
-pbr('Concrete047A', mats.tunnelCeiling, 3, 5, .28);
-pbr('Facade021A', mats.glass, 1, 1, .08);
-pbr('Plastic006', mats.lamp, 1, 1, .08);
-pbr('Plastic006', mats.windowWarm, 1, 1, .08);
+// Alternate but still correctly typed surface sets for environment variation.
+pbr('Asphalt033', mats.asphaltAlt, 1, 1, .34);
+pbr('Bricks060', mats.brickAltA, 1, 1, .44);
+pbr('Bricks097', mats.brickAltB, 1, 1, .44);
+pbr('Concrete034', mats.concreteAltA, 1, 1, .38);
+pbr('Concrete048', mats.concreteAltB, 1, 1, .38);
+pbr('CorrugatedSteel009', mats.corrugated, 1, 1, .34);
+pbr('Facade021A', mats.facadeA, 1, 1, .32);
+pbr('Facade022A', mats.facadeB, 1, 1, .34);
+pbr('Facade025A', mats.facadeC, 1, 1, .34);
+pbr('Grass004', mats.grassAltA, 1, 1, .48);
+pbr('Grass005', mats.grassAltB, 1, 1, .48);
+pbr('Ground054', mats.dirt, 1, 1, .52);
+pbr('Ground080', mats.groundAltB, 1, 1, .52);
+pbr('Ground106', mats.groundAltC, 1, 1, .52);
+pbr('Ground109', mats.soil, 1, 1, .52);
+pbr('Ground110', mats.groundAltE, 1, 1, .52);
+pbr('Ground111', mats.distantGround, 1, 1, .48);
+pbr('Metal049A', mats.metalAlt, 1, 1, .42);
+pbr('MetalWalkway014', mats.walkway, 1, 1, .38);
+pbr('Plaster001', mats.plasterAltA, 1, 1, .3);
+pbr('Plaster007', mats.plasterAltB, 1, 1, .3);
+pbr('Road012A', mats.roadAlt, 1, 1, .3);
+pbr('Rust009', mats.rustAlt, 1, 1, .52);
+pbr('Wood097', mats.woodAltA, 1, 1, .42);
+pbr('Wood098', mats.woodAltB, 1, 1, .42);
 
- pbr('Wood051', mats.woodAlt, 2, 4, .48);
+// Dedicated foliage scans are kept off the stylized instanced leaf cards:
+// their photographed backgrounds must not turn each leaf into a square tile.
+pbr('Foliage001', mats.foliage, 1, 1, .3);
+pbr('Foliage002', mats.foliageDeep, 1, 1, .3);
+pbr('Leaf001', mats.foliageLight, 1, 1, .25);
+pbr('ScatteredLeaves001', mats.forestFloor, 1, 1, .42);
+pbr('Plaster006', mats.facadeAltA, 1, 1, .3);
+pbr('Plastic006', mats.rubber, 1, 1, .18);
 
 
 const lanes = [-2.7, 0, 2.7];
@@ -360,13 +360,27 @@ const segments = [], obstacles = [], pickups = [], particles = [];
 const segmentLength = 48, segmentCount = 12;
 
 function box(parent, w, h, d, mat, x, y, z, cast=true) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+  const geometry = new THREE.BoxGeometry(w,h,d);
+  const uv = geometry.attributes.uv;
+  const faceScale = [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
+  for (let face=0; face<6; face++) {
+    const [su,sv] = faceScale[face];
+    for (let vertex=face*4; vertex<face*4+4; vertex++) {
+      uv.setXY(vertex, uv.getX(vertex)*su, uv.getY(vertex)*sv);
+    }
+  }
+  uv.needsUpdate = true;
+  const mesh = new THREE.Mesh(geometry, mat);
   mesh.position.set(x,y,z);
   mesh.castShadow = cast; mesh.receiveShadow = true;
   parent.add(mesh); return mesh;
 }
 function plane(parent, w, h, mat, x, y, z, horizontal=false) {
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w,h), mat);
+  const geometry = new THREE.PlaneGeometry(w,h);
+  const uv = geometry.attributes.uv;
+  for (let i=0; i<uv.count; i++) uv.setXY(i, uv.getX(i)*w, uv.getY(i)*h);
+  uv.needsUpdate = true;
+  const mesh = new THREE.Mesh(geometry, mat);
   if (horizontal) mesh.rotation.x = -Math.PI/2;
   mesh.position.set(x,y,z); mesh.receiveShadow = true; parent.add(mesh); return mesh;
 }
