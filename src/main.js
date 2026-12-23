@@ -103,6 +103,7 @@ const material = (color, roughness=.8, metalness=0, extra={}) =>
 const mats = {
   asphalt: material(0xffffff, .96), platform: material(0xffffff, .94),
   brick: material(0xffffff, .9), concrete: material(0xffffff, .95),
+  tunnelCeiling: material(0xc4cbc8,.88),
   steel: material(0xffffff, .42, .78), train: material(0xffffff, .34, .58),
   wood: material(0xffffff, .9), tactile: material(0xffffff, .9),
   rail: material(0xb9c7ce, .26, .88), rubber: material(0x151d24, .9),
@@ -339,20 +340,33 @@ function addStreetFurniture(g, side, z) {
   box(g,.12,1.6,.12,mats.steel,side*4.55,1.1,z+4);
 }
 function addTunnel(g, seed) {
-  const wallX = 7.2;
+  // Bright, elevated station tunnel: keep the roof out of the camera's
+  // immediate view and avoid the near-black ceiling that hid the sky.
+  const wallX = 7.35;
   for(const side of [-1,1]) {
-    box(g,.5,7.5,48,mats.brick,side*wallX,3.7,0,false);
+    box(g,.5,9.0,48,mats.facadeStone,side*wallX,4.35,0,false);
     for(let z=-18;z<=18;z+=12) {
-      const rib = new THREE.Mesh(new THREE.TorusGeometry(6.7,.16,7,28,Math.PI),mats.steel);
-      rib.rotation.z = 0; rib.position.set(0,1.0,z); rib.scale.set(1,1,1); g.add(rib);
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(7.05,.14,8,36,Math.PI),mats.steel);
+      rib.position.set(0,1.95,z);
+      g.add(rib);
     }
     for(let z=-18;z<=18;z+=12) {
-      const poster = new THREE.Mesh(new THREE.PlaneGeometry(2.5,1.5),graffitiMats[(seed+z+60)%3]);
-      poster.position.set(side*6.92,2.7,z); poster.rotation.y = side<0?Math.PI/2:-Math.PI/2; g.add(poster);
+      const poster = new THREE.Mesh(new THREE.PlaneGeometry(2.5,1.5),graffitiMats[((seed+z+60)%3+3)%3]);
+      poster.position.set(side*7.07,2.9,z);
+      poster.rotation.y=side<0?Math.PI/2:-Math.PI/2;
+      g.add(poster);
     }
   }
-  box(g,14.5,.45,48,mats.concrete,0,7.35,0,false);
-  for(let x=-5;x<=5;x+=2.5) box(g,.08,.08,48,mats.yellow,x,7.08,0,false);
+  // Light concrete roof, raised above the play camera; warm ceiling panels
+  // make the tunnel read as a real illuminated station rather than a black slab.
+  box(g,14.7,.34,48,mats.tunnelCeiling,0,9.35,0,false);
+  for(let z=-18;z<=18;z+=9) {
+    box(g,2.5,.07,3.2,mats.white,0,9.14,z,false);
+    box(g,1.95,.035,2.55,mats.lamp,0,9.08,z,false);
+  }
+  for(let x=-5;x<=5;x+=2.5) {
+    box(g,.055,.045,48,mats.steel,x,9.12,0,false);
+  }
 }
 function addStation(g, seed) {
   for(const side of [-1,1]) {
