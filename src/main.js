@@ -57,8 +57,8 @@ function makeSurfaceTexture(base, variation, repeatX, repeatY, size=256){
 }
 const snowTexture=makeSurfaceTexture('#dce7ed',255,34,58);
 const gravelTexture=makeSurfaceTexture('#343b40',210,4,70);
-const snowMat=new THREE.MeshStandardMaterial({color:0xffffff,map:snowTexture,roughness:.96,bumpMap:snowTexture,bumpScale:.035});
-const gravelMat=new THREE.MeshStandardMaterial({color:0xffffff,map:gravelTexture,roughness:1,bumpMap:gravelTexture,bumpScale:.055});
+const snowMat=new THREE.MeshStandardMaterial({color:0xffffff,map:snowTexture,roughness:.98,bumpMap:snowTexture,bumpScale:.012});
+const gravelMat=new THREE.MeshStandardMaterial({color:0xffffff,map:gravelTexture,roughness:1,bumpMap:gravelTexture,bumpScale:.025});
 // Load bundled 1K CC0 PBR maps. Procedural materials remain as an offline-safe fallback.
 const textureLoader=new THREE.TextureLoader();
 function loadPBR(id,material,repeatX=1,repeatY=1){
@@ -77,14 +77,14 @@ loadPBR("Wood099",mats.bark,2,3);
 loadPBR("Bricks113A",mats.building,2,2);
 
 // Winter railway materials are procedural and require no remote texture at runtime.
-const physicsFloor = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.08,-85));
-physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(115,.08,220),physicsFloor);
+const physicsFloor = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.18,-85));
+physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(115,.18,220),physicsFloor);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(230,440),snowMat);
-ground.rotation.x=-Math.PI/2; ground.position.set(0,-.08,-85); ground.receiveShadow=true; scene.add(ground);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(9,440),gravelMat);
-road.rotation.x=-Math.PI/2; road.position.set(0,0,-85); road.receiveShadow=true; scene.add(road);
-for(const x of [-4.5,4.5]){
- const edge=new THREE.Mesh(new THREE.BoxGeometry(.13,.12,440),mats.roadEdge); edge.position.set(x,.07,-85); scene.add(edge);
+ground.rotation.x=-Math.PI/2; ground.position.set(0,-.18,-85); ground.receiveShadow=true; scene.add(ground);
+// Each railway has one raised ballast bed. No full-width road or coplanar surface underneath the tracks.
+for(const center of [-3,0,3]){
+ const bed=new THREE.Mesh(new THREE.BoxGeometry(2.55,.24,440),gravelMat);
+ bed.position.set(center,-.035,-85); bed.receiveShadow=true; bed.castShadow=true; scene.add(bed);
 }
 const dashes=[];
 // Three continuous railway tracks with instanced sleepers.
@@ -93,8 +93,7 @@ const sleeperDummy=new THREE.Object3D();let sleeperIndex=0;
 for(let lane=0;lane<3;lane++)for(let z=-278;z<100;z+=2.7){sleeperDummy.position.set(lanes_placeholder(lane),.13,z);sleeperDummy.rotation.y=0;sleeperDummy.updateMatrix();sleeperMesh.setMatrixAt(sleeperIndex++,sleeperDummy.matrix)}
 sleeperMesh.count=sleeperIndex;sleeperMesh.instanceMatrix.needsUpdate=true;scene.add(sleeperMesh);
 for(const center of [-3,0,3]){
- const ballast=new THREE.Mesh(new THREE.BoxGeometry(2.9,.13,440),gravelMat);ballast.position.set(center,.015,-85);scene.add(ballast);
- for(const dx of [-.86,.86]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.2,440),mats.rail);rail.position.set(center+dx,.2,-85);rail.castShadow=true;scene.add(rail)}
+ for(const dx of [-.86,.86]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.18,440),mats.rail);rail.position.set(center+dx,.19,-85);rail.castShadow=true;rail.receiveShadow=true;scene.add(rail)}
 }
 function lanes_placeholder(i){return [-3,0,3][i]}
 const scenery=[];
@@ -112,7 +111,7 @@ for(let z=-280;z<105;z+=10){
  for(const side of [-1,1]){const x=side*(7+Math.random()*10);addTree(x,z+Math.random()*5,.8+Math.random()*.65);if(Math.random()<.5)addRock(side*(5.2+Math.random()*2),z+5,.35+Math.random()*.55);if(Math.random()<.68)addSnowMound(side*(5.5+Math.random()*2),z+7,.6+Math.random()*.9)}
 }
 function makeMountainGeometry(radius,height,seed){
- const segments=32,rings=12,positions=[],indices=[],colors=[];
+ const segments=40,rings=16,positions=[],indices=[],colors=[],uvs=[];
  for(let ring=0;ring<=rings;ring++){
   const t=ring/rings,profile=Math.pow(Math.cos(t*Math.PI*.5),.82)*(1-.12*t);
   for(let seg=0;seg<=segments;seg++){
@@ -121,21 +120,24 @@ function makeMountainGeometry(radius,height,seed){
    const r=radius*profile*noise;
    const y=height*t*(.96+.035*Math.sin(a*4+seed));
    positions.push(Math.cos(a)*r,y,Math.sin(a)*r);
+   uvs.push(seg/segments*3.2,t*2.4);
    const snowline=THREE.MathUtils.smoothstep(t,.61,.88);
    const shade=.78+.16*Math.sin(a*7+seed)*Math.sin(t*18);
    colors.push(shade*(1-snowline)+.88*snowline,shade*(1-snowline)+.94*snowline,shade*(1-snowline)+1*snowline);
   }
  }
  for(let r=0;r<rings;r++)for(let s=0;s<segments;s++){const a=r*(segments+1)+s,b=a+segments+1;indices.push(a,b,a+1,b,b+1,a+1)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();return g;
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
 const mountainMat=mats.rock.clone();mountainMat.color.set(0xd7e0e4);mountainMat.vertexColors=true;mountainMat.roughness=.96;
 // Load maps on this clone too: the original rock material is textured asynchronously.
 loadPBR("Rock064",mountainMat,2.1,2.1);
-for(let i=0;i<20;i++){
- const radius=12+Math.random()*18,height=20+Math.random()*32,x=(Math.random()-.5)*155,z=-82-Math.random()*165;
+// Distant, separated mountain ridge: controlled spacing prevents mountains intersecting each other.
+const ridge=[[-76,-154],[-48,-204],[-18,-158],[18,-207],[48,-158],[76,-207],[-76,-250],[-18,-260],[48,-258]];
+for(let i=0;i<ridge.length;i++){
+ const [x,z]=ridge[i],radius=10.5+(i%3)*1.25,height=25+(i%4)*4;
  const mountain=new THREE.Mesh(makeMountainGeometry(radius,height,i*1.7),mountainMat);
- mountain.position.set(x,-.2,z);mountain.rotation.y=Math.random()*2;mountain.receiveShadow=true;mountain.castShadow=true;scene.add(mountain);
+ mountain.position.set(x,-.2,z);mountain.rotation.y=(i%2)*.24;mountain.receiveShadow=true;mountain.castShadow=true;scene.add(mountain);
  scenery.push(mountain);
 }
 
