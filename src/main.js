@@ -551,10 +551,41 @@ function addStation(g, seed) {
   for(const side of [-1,1]) {
     box(g,2.1,.38,48,mats.paving,side*5.45,.15,0,false);
     box(g,2.1,.12,48,mats.tactile,side*4.45,.4,0,false);
+    // Fine platform-edge warning dashes: visible rhythm without a heavy solid stripe.
+    for(let z=-22;z<=22;z+=2.4) {
+      box(g,.16,.025,.92,mats.yellow,side*4.52,.47,z,false);
+    }
     for(let z=-18;z<=18;z+=12) addStreetFurniture(g,side,z);
     box(g,.18,1.25,8,mats.steel,side*6.25,1.3,0);
     const ad = new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.25),graffitiMats[seed%3]);
     ad.position.set(side*6.13,3.15,-7); ad.rotation.y=side<0?Math.PI/2:-Math.PI/2; g.add(ad);
+
+    // Three durable station benches with timber slats and metal end frames.
+    for(const z of [-12,0,12]) {
+      box(g,1.32,.12,2.05,mats.woodAlt,side*5.55,.72,z,false);
+      box(g,1.32,.1,2.05,mats.woodAlt,side*5.55,1.12,z-.28,false);
+      box(g,1.32,.1,2.05,mats.woodAlt,side*5.55,1.12,z+.28,false);
+      for(const dx of [-.53,.53]) {
+        box(g,.075,.62,.075,mats.steel,side*5.55+dx,.39,z-.78,false);
+        box(g,.075,.62,.075,mats.steel,side*5.55+dx,.39,z+.78,false);
+        box(g,.075,.55,.075,mats.steel,side*5.55+dx,.91,z,false);
+      }
+    }
+    // Platform waste bins and a compact timetable case.
+    for(const z of [-20,20]) {
+      box(g,.62,.88,.62,mats.blue,side*5.85,.62,z,false);
+      box(g,.68,.09,.68,mats.steel,side*5.85,1.08,z,false);
+      box(g,.32,.035,.045,mats.yellow,side*5.85,1.13,z,false);
+    }
+    box(g,.12,1.75,1.25,mats.steel,side*6.32,2.05,14,false);
+    box(g,.045,1.35,1.05,mats.glass,side*6.245,2.12,14,false);
+    box(g,.035,.12,.92,mats.yellow,side*6.21,2.76,14,false);
+    // A small overhead route board is kept outside the running lanes.
+    box(g,1.5,.72,.12,mats.blue,side*6.25,4.55,-1,false);
+    box(g,1.28,.48,.035,mats.white,side*6.25,4.55,-.925,false);
+    for(let k=0;k<3;k++) {
+      box(g,.62,.045,.045,k===0?mats.red:mats.steel,side*6.25,4.68-k*.13,-.895,false);
+    }
   }
   box(g,1.8,.22,48,mats.concrete,-7.2,.22,0,false);
   box(g,1.8,.22,48,mats.concrete,7.2,.22,0,false);
