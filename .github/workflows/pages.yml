@@ -26,7 +26,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import concurrent.futures, io, os, time, urllib.request, zipfile
-          assets = ["Snow015", "Rock056", "Bricks113A", "Wood099", "Concrete049", "Metal064"]
+          assets = ["Asphalt001", "Concrete049", "Concrete031", "Bricks113A", "Wood099", "Metal064", "MetalPlates001", "TactilePaving004"]
           required = {"Color", "NormalGL", "Roughness"}
           output = "public/textures"
           os.makedirs(output, exist_ok=True)
