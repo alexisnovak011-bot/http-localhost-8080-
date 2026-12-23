@@ -508,6 +508,24 @@ function addTrack(g, center) {
     box(g,.16,.22,48,mats.rail,center+dx,.23,0,false);
     box(g,.27,.055,48,mats.steel,center+dx,.35,0,false);
   }
+  // Rail fishplates bridge the modular rail sections; paired bolts catch close-up highlights.
+  const jointGeo=cachedGeometry('rail-fishplate',()=>new THREE.BoxGeometry(.055,.34,.68));
+  const boltGeo=cachedGeometry('rail-joint-bolt',()=>new THREE.CylinderGeometry(.055,.055,.045,8));
+  const jointPlates=new THREE.InstancedMesh(jointGeo,mats.oxidized,12);
+  const jointBolts=new THREE.InstancedMesh(boltGeo,mats.steel,24);
+  let jp=0,jb=0;
+  for(const railOffset of [-.86,.86]) for(const jointZ of [-12,0,12]) for(const side of [-1,1]) {
+    d.position.set(center+railOffset+side*.115,.235,jointZ);
+    d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();jointPlates.setMatrixAt(jp++,d.matrix);
+    for(const boltY of [.14,.32]) {
+      d.position.set(center+railOffset+side*.15,boltY,jointZ-.2);
+      d.rotation.set(Math.PI/2,0,0);d.scale.set(1,1,1);d.updateMatrix();jointBolts.setMatrixAt(jb++,d.matrix);
+      d.position.set(center+railOffset+side*.15,boltY,jointZ+.2);
+      d.updateMatrix();jointBolts.setMatrixAt(jb++,d.matrix);
+    }
+  }
+  jointPlates.instanceMatrix.needsUpdate=true;jointBolts.instanceMatrix.needsUpdate=true;
+  jointPlates.castShadow=false;jointBolts.castShadow=false;g.add(jointPlates,jointBolts);
   // Low cable troughs run just outside each rail, with removable service covers.
   for(const side of [-1,1]) {
     const troughX=center+side*1.27;
