@@ -831,16 +831,22 @@ function addDistantBackdrop(g, seed) {
     hill.receiveShadow=false;hill.castShadow=false;g.add(hill);
 
     // Distant mountain silhouettes rise behind the nearer foothills and fade into fog.
-    const farPositions=[],farColors=[],farIndices=[],fxn=18,fzn=14;
+    const farPositions=[],farColors=[],farIndices=[],fxn=26,fzn=18;
     for(let iz=0;iz<=fzn;iz++) for(let ix=0;ix<=fxn;ix++) {
       const u=ix/fxn,v=iz/fzn;
       const x=side*(68+u*37),z=-24+v*48;
-      const peak=Math.pow(Math.max(0,Math.sin(u*Math.PI*2.7+seed*.31)*.72+
-        Math.sin(u*8.1+v*3.4+seed)*.28),1.25);
-      const height=5.5+peak*(10+Math.sin(v*5+seed)*2.2);
+      // Multi-scale ridges create broken alpine profiles instead of smooth
+      // triangular waves. The higher-frequency layers remain subtle at range.
+      const broad=Math.sin(u*Math.PI*2.7+seed*.31)*.68+
+        Math.sin(u*8.1+v*3.4+seed)*.32;
+      const ridge=Math.pow(Math.max(0,broad),1.18);
+      const crags=Math.sin(u*23.5+v*7.2+seed*1.7)*.62+
+        Math.sin(u*47-v*13+seed*.73)*.24;
+      const height=Math.max(4.8,5.2+ridge*(11.5+Math.sin(v*5+seed)*2.4)+crags);
       farPositions.push(x,height-.5,z);
-      const snowTint=THREE.MathUtils.clamp((height-13)/5,0,.32);
-      hillColor.setRGB(.25+snowTint,.34+snowTint,.32+snowTint*1.1);
+      const snowTint=THREE.MathUtils.clamp((height-14.2)/5.5,0,.38);
+      const rockShade=.94+Math.sin(u*31+v*17+seed)*.045;
+      hillColor.setRGB((.25+snowTint)*rockShade,(.34+snowTint)*rockShade,(.32+snowTint*1.1)*rockShade);
       farColors.push(hillColor.r,hillColor.g,hillColor.b);
     }
     for(let iz=0;iz<fzn;iz++) for(let ix=0;ix<fxn;ix++) {
