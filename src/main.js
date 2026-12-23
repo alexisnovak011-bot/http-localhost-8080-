@@ -2083,6 +2083,16 @@ function animate(now=0) {
       if(o.moving) {
         o.roll+=speed*(o.speedFactor||1)*dt*.95;
         for(const wheel of o.wheels) wheel.rotation.x=o.roll;
+        // Alternating roof beacons pulse as the opposing train approaches.
+        if(o.beacons) for(let beaconIndex=0;beaconIndex<o.beacons.length;beaconIndex++) {
+          const beacon=o.beacons[beaconIndex];
+          const pulse=Math.pow(Math.max(0,Math.sin(t*7+beaconIndex*Math.PI)),1.8);
+          beacon.material.emissiveIntensity=.25+pulse*2.15;
+          const scale=.82+pulse*.38;
+          beacon.scale.setScalar(scale);
+        }
+        // A restrained suspension response keeps the carriage from looking rigid.
+        o.mesh.rotation.x=Math.sin(o.roll*.16)*.004;
       }
       if(o.mesh.position.z>17){removeMesh(o.mesh);obstacles.splice(i,1);continue}
       const same=Math.abs(player.root.position.x-lanes[o.lane])<1.05;
