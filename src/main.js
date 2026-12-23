@@ -1858,9 +1858,20 @@ addEventListener('keydown',e=>{
 $('best').textContent=best+' м';$('menu-best').textContent=best+' м';refreshWallet();
 
 let lastFrameTime=0,qualitySampleTime=0,qualityFrames=0;
+let refreshSampleStart=0,refreshSampleFrames=0,displayRefreshRate=60;
 function animate(now=0) {
   requestAnimationFrame(animate);
-  if(document.hidden){clock.getDelta();lastFrameTime=0;return}
+  if(document.hidden){clock.getDelta();lastFrameTime=0;refreshSampleStart=0;refreshSampleFrames=0;return}
+  // Measure the browser's real requestAnimationFrame cadence instead of assuming 60 Hz.
+  // This adapts the quality controller to 60/90/120 Hz displays and browser power limits.
+  if(!refreshSampleStart)refreshSampleStart=now;
+  refreshSampleFrames++;
+  const refreshElapsed=now-refreshSampleStart;
+  if(refreshElapsed>=2000){
+    const measuredRefresh=refreshSampleFrames*1000/refreshElapsed;
+    displayRefreshRate=THREE.MathUtils.clamp(Math.round(measuredRefresh/5)*5,50,120);
+    refreshSampleStart=now;refreshSampleFrames=0;
+  }
   // Let requestAnimationFrame follow the display refresh rate (including 90/120 Hz).
   // Only genuinely low-power phones are capped at 30 FPS to avoid unstable frame pacing.
   const frameInterval=running?(lowPowerDevice()?1000/30:0):1000/30;
@@ -1873,10 +1884,12 @@ function animate(now=0) {
     const previous=adaptiveScale;
     const lowPower=lowPowerDevice();
     const minScale=lowPower?.82:mobile()?.88:.78;
-    const lowFps=lowPower?23:mobile()?48:42;
-    const highFps=lowPower?29:mobile()?56:54;
-    if(fps<lowFps)adaptiveScale=Math.max(minScale,adaptiveScale-.035);
-    else if(fps>highFps)adaptiveScale=Math.min(1.05,adaptiveScale+.025);
+    const targetFps=lowPower?30:displayRefreshRate*.92;
+    const lowFps=lowPower?23:targetFps*.82;
+    const highFps=lowPower?29:targetFps*.96;
+    // Small quality steps reduce visible resolution pumping during brief load spikes.
+    if(fps<lowFps)adaptiveScale=Math.max(minScale,adaptiveScale-.025);
+    else if(fps>highFps)adaptiveScale=Math.min(1.05,adaptiveScale+.015);
     if(adaptiveScale!==previous){renderer.setPixelRatio(pixelRatio());renderer.setSize(innerWidth,innerHeight,false)}
     qualitySampleTime=0;qualityFrames=0;
   }
