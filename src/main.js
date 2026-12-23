@@ -71,7 +71,7 @@ const mats = {
   ballast: material(0x77736a,.98), facadeA: material(0x9b8774,.88),
   facadeB: material(0x647987,.86), facadeC: material(0xb3a38c,.9),
   trim: material(0x343d43,.62,.22), foliage: material(0x426b4c,.92),
-  foliageLight: material(0x78945a,.9), brickDark: material(0x594a43,.92),
+  foliageLight: material(0x78945a,.9), bark: material(0x60432f,.96), brickDark: material(0x594a43,.92),
   windowWarm: material(0x9ac9d4,.2,.18,{emissive:0xffc56a,emissiveIntensity:.42})
 };
 
@@ -118,7 +118,10 @@ function fallbackSurface(base, seed, mode='surface') {
   if(mode==='brick') for(let y=0;y<256;y+=32) for(let x=0;x<256;x+=64){const ox=(y/32%2)*32;g.fillStyle='rgba(0,0,0,.24)';g.fillRect(x+ox,y,62,29);g.fillStyle='rgba(255,255,255,.1)';g.fillRect(x+ox+2,y+2,58,2)}
   else if(mode==='metal') for(let y=0;y<256;y+=7){g.fillStyle=y%14?'rgba(255,255,255,.04)':'rgba(0,0,0,.1)';g.fillRect(0,y,256,2)}
   else if(mode==='wood') for(let i=0;i<42;i++){g.strokeStyle=i%3?'rgba(35,20,10,.15)':'rgba(255,220,160,.13)';g.lineWidth=1+rnd()*3;g.beginPath();const y=rnd()*256;g.moveTo(0,y);g.bezierCurveTo(70,y-8,170,y+8,256,y+(rnd()-.5)*12);g.stroke()}
-  else for(let i=0;i<1800;i++){const a=rnd()*.16;g.fillStyle=rnd()>.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';const z=1+rnd()*3;g.fillRect(rnd()*256,rnd()*256,z,z)}
+  else if(mode==='bark') {
+    for(let i=0;i<95;i++){const x=rnd()*256,w=1+rnd()*5;g.strokeStyle=rnd()>.5?'rgba(35,20,12,.28)':'rgba(235,190,135,.16)';g.lineWidth=w;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+(rnd()-.5)*10,80,x+(rnd()-.5)*12,170,x+(rnd()-.5)*8,256);g.stroke()}
+    for(let i=0;i<30;i++){g.fillStyle='rgba(25,18,12,.12)';g.fillRect(rnd()*256,rnd()*256,2+rnd()*3,8+rnd()*20)}
+  } else for(let i=0;i<1800;i++){const a=rnd()*.16;g.fillStyle=rnd()>.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';const z=1+rnd()*3;g.fillRect(rnd()*256,rnd()*256,z,z)}
   const t=new THREE.CanvasTexture(c);return configureTexture(t,true);
 }
 function applyFallback(target,color,seed,mode,rx,ry) {
@@ -137,6 +140,7 @@ applyFallback(mats.facadeA,'#9b8774',32,'surface',3,4);
 applyFallback(mats.facadeB,'#647987',33,'surface',3,4);
 applyFallback(mats.facadeC,'#b3a38c',34,'surface',3,4);
 applyFallback(mats.brickDark,'#594a43',35,'brick',4,4);
+applyFallback(mats.bark,'#60432f',36,'bark',1,1);
 
 pbr('Asphalt001', mats.asphalt, 7, 18, .35);
 pbr('Concrete049', mats.platform, 4, 14, .42);
@@ -250,9 +254,9 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
   let state=(seed*1664525+1013904223)>>>0;
   const rnd=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
   const tree=new THREE.Group();
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.10*scale,.24*scale,3.15*scale,10),mats.wood);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.10*scale,.24*scale,3.15*scale,12),mats.bark);
   trunk.position.y=1.575*scale;trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
-  const branchGeo=new THREE.CylinderGeometry(.035*scale,.085*scale,1.15*scale,7);
+  const branchGeo=new THREE.CylinderGeometry(.025*scale,.075*scale,1.25*scale,8);
   for(let b=0;b<7;b++) {
     const a=b/7*Math.PI*2+rnd()*.35;
     const branch=new THREE.Mesh(branchGeo,mats.wood);
@@ -260,17 +264,17 @@ function addLushTree(parent,x,z,scale=1,seed=1) {
     branch.rotation.z=-Math.cos(a)*.62;branch.rotation.x=Math.sin(a)*.62;
     branch.castShadow=true;tree.add(branch);
   }
-  const leafGeo=new THREE.SphereGeometry(1,11,8);
-  for(const [mat,count] of [[mats.foliage,34],[mats.foliageLight,25]]) {
+  const leafGeo=new THREE.IcosahedronGeometry(1,1);
+  for(const [mat,count] of [[mats.foliage,42],[mats.foliageLight,34]]) {
     const leaves=new THREE.InstancedMesh(leafGeo,mat,count);
     const dummy=new THREE.Object3D();
     for(let i=0;i<count;i++) {
       const a=rnd()*Math.PI*2;
-      const h=(rnd()*2.2+.65)*scale;
-      const radial=(.25+rnd()*.92)*scale;
-      dummy.position.set(Math.cos(a)*radial,(2.25*scale+h),Math.sin(a)*radial);
-      const size=(.22+rnd()*.24)*scale;
-      dummy.scale.set(size*(.8+rnd()*.6),size*(.8+rnd()*.55),size*(.8+rnd()*.6));
+      const h=(rnd()*2.45+.35)*scale;
+      const radial=(.18+rnd()*1.02)*scale;
+      dummy.position.set(Math.cos(a)*radial,(2.05*scale+h),Math.sin(a)*radial);
+      const size=(.19+rnd()*.26)*scale;
+      dummy.scale.set(size*(.78+rnd()*.65),size*(.72+rnd()*.72),size*(.78+rnd()*.65));
       dummy.rotation.set(rnd()*.7,rnd()*Math.PI*2,rnd()*.7);dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);
     }
     leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;leaves.receiveShadow=true;tree.add(leaves);
@@ -338,9 +342,9 @@ function addCity(g, seed) {
     }
     // Street-level trees, planters and warm street lamps.
     for(let z=-17;z<=17;z+=17) {
-      const x=side*6.9;
-      addLushTree(g,x,z,.92,seed+Math.round(z*7)+side*19);
-      box(g,1.45,.38,1.45,mats.trim,x,.2,z,false);
+      const x=side*5.85;
+      addLushTree(g,x,z,.86,seed+Math.round(z*7)+side*19);
+      box(g,1.55,.42,1.55,mats.concrete,x,.22,z,false);
       box(g,.12,4.8,.12,mats.trim,side*5.7,2.4,z+3,false);
       box(g,.8,.09,.28,mats.lamp,side*5.7,4.72,z+3,false);
     }
