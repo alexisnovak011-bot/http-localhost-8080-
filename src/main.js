@@ -15,22 +15,24 @@ const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 260
 camera.position.set(0, 5.2, 10.8);
 camera.lookAt(0, 1.15, -10);
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 const mobile = () => innerWidth < 760;
-const pixelRatio = () => Math.min(devicePixelRatio || 1, mobile() ? 1.25 : 1.7);
+const lowPowerDevice = () => mobile() && ((navigator.hardwareConcurrency || 4) <= 6 || (devicePixelRatio || 1) >= 2.7);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPowerDevice(), powerPreference: 'high-performance' });
+const pixelRatio = () => Math.min(devicePixelRatio || 1, lowPowerDevice() ? 1.05 : mobile() ? 1.35 : 1.7);
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.2;
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 scene.add(new THREE.HemisphereLight(0xdff4ff, 0x39404a, 2.05));
 const sun = new THREE.DirectionalLight(0xffe0b4, 2.8);
 sun.position.set(-16, 25, 12);
 sun.castShadow = true;
-sun.shadow.mapSize.set(mobile() ? 1024 : 2048, mobile() ? 1024 : 2048);
+sun.shadow.mapSize.set(lowPowerDevice() ? 512 : mobile() ? 1024 : 2048, lowPowerDevice() ? 512 : mobile() ? 1024 : 2048);
 sun.shadow.camera.left = -24; sun.shadow.camera.right = 24;
 sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
 sun.shadow.camera.far = 110; sun.shadow.bias = -.0002;
@@ -364,8 +366,21 @@ function addTrain(laneIndex,z) {
     box(group,.12,.22,13.2,mats.blue,side*1.21,1.35,0);
     for(const zz of [-5.4,5.4]) box(group,.14,.48,.5,mats.rubber,side*.9,.38,zz);
   }
+  // Bogies, wheel sets and roof ventilation give each carriage a stronger silhouette.
+  const wheelGeo=new THREE.CylinderGeometry(.27,.27,.16,14);
+  for(const zz of [-4.7,4.7]) {
+    for(const side of [-1,1]) {
+      const wheel=new THREE.Mesh(wheelGeo,mats.rubber);
+      wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.08,.43,zz);wheel.castShadow=true;group.add(wheel);
+    }
+    box(group,1.45,.22,.85,mats.black,0,.62,zz);
+  }
+  for(const zz of [-3.6,-2.8,-2.0,2.0,2.8,3.6]) {
+    box(group,.72,.055,.22,mats.steel,0,3.66,zz,false);
+  }
+  box(group,1.65,.14,.12,mats.blue,0,3.72,-6.5,false);
   for(const xx of [-.72,.72]) {
-    const lamp=new THREE.Mesh(new THREE.CircleGeometry(.14,14),material(0xfff0c0,.2,.1,{emissive:0xffd98b,emissiveIntensity:2}));
+    const lamp=new THREE.Mesh(new THREE.CircleGeometry(.14,14),mats.lamp);
     lamp.position.set(xx,1.1,7.02);group.add(lamp);
   }
   const front=box(group,1.8,.65,.08,mats.black,0,2.1,7.04);
@@ -518,8 +533,11 @@ function animate() {
       const li=Math.floor(Math.random()*3);
       const r=Math.random();
       addObstacle(r<.43?'train':r<.64?'barrier':r<.82?'slide':r<.93?'crate':'bin',li,-96);
-      if(Math.random()<.82)spawnCoinLine(-103,Math.floor(Math.random()*3),7,Math.random()<.3);
-      spawnTimer=Math.max(.7,1.35-elapsed*.004)+Math.random()*.28;
+      // Put the reward trail on a lane that is not blocked by the upcoming obstacle.
+      const rewardChoices=[0,1,2].filter(index=>index!==li);
+      const rewardLane=rewardChoices[Math.floor(Math.random()*rewardChoices.length)];
+      if(Math.random()<.82)spawnCoinLine(-103,rewardLane,7,Math.random()<.3);
+      spawnTimer=Math.max(.82,1.48-elapsed*.0035)+Math.random()*.32;
     }
     if(powerTimer<=0){spawnPower(-88);powerTimer=15+Math.random()*10}
     for(let i=obstacles.length-1;i>=0;i--) {
@@ -570,4 +588,6 @@ animate();
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(pixelRatio());
+  sun.shadow.mapSize.set(lowPowerDevice() ? 512 : mobile() ? 1024 : 2048, lowPowerDevice() ? 512 : mobile() ? 1024 : 2048);
+  sun.shadow.needsUpdate=true;
 });
