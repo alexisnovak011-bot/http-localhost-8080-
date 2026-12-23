@@ -50,6 +50,7 @@ const mats = {
   yellow: material(0xffc33c, .45, .08), white: material(0xf4f5ef, .5),
   red: material(0xf04f48, .42), blue: material(0x168bc1, .42),
   green: material(0x23b879, .48), black: material(0x101820, .7),
+  lamp: material(0xffe7a9,.22,.05,{emissive:0xffc76a,emissiveIntensity:2.2}),
   gold: material(0xffd34e, .22, .72, { emissive: 0x9b5b08, emissiveIntensity: .45 }),
   neon: material(0x45e8ff, .2, .15, { emissive: 0x087d9a, emissiveIntensity: 1.1 })
 };
@@ -138,8 +139,7 @@ function addStreetFurniture(g, side, z) {
   const column = box(g,.55,5.6,.65,mats.concrete,x,2.8,z);
   column.castShadow = true;
   box(g,1.05,.18,1.1,mats.steel,x,5.55,z);
-  const lamp = new THREE.Mesh(new THREE.BoxGeometry(.8,.08,.28),
-    material(0xffe7a9,.22,.05,{emissive:0xffc76a,emissiveIntensity:2.2}));
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(.8,.08,.28),mats.lamp);
   lamp.position.set(x,5.4,z); g.add(lamp);
   box(g,.12,1.6,.12,mats.steel,side*4.55,1.1,z+4);
 }
