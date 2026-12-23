@@ -80,7 +80,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance'
 });
 let adaptiveScale=1;
-const basePixelRatio=()=>Math.min(devicePixelRatio||1,lowPowerDevice()?0.76:mobile()?1.02:1.65);
+const basePixelRatio=()=>Math.min(devicePixelRatio||1,lowPowerDevice()?1.08:mobile()?1.38:1.85);
 const pixelRatio=()=>basePixelRatio()*adaptiveScale;
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
@@ -166,7 +166,7 @@ const textureRoot = import.meta.env.BASE_URL + 'textures/';
 // enabled there to avoid shimmer, but reserve high anisotropy for stronger devices.
 const textureAnisotropy = Math.min(
   renderer.capabilities.getMaxAnisotropy(),
-  lowPowerDevice() ? 1 : mobile() ? 4 : 8
+  lowPowerDevice() ? 2 : mobile() ? 8 : 12
 );
 function configureTexture(tex, color=false, rx=1, ry=1) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -325,8 +325,16 @@ applyFallback(mats.soil,'#6d6252',52,'surface',8,8);
 if(mobile()) {
   pbr('Asphalt001', mats.asphalt, 1, 1, .32);
   pbr('Concrete049', mats.platform, 1, 1, .38);
+  pbr('Bricks113A', mats.brick, 1, 1, .46);
+  pbr('Concrete031', mats.concrete, 1, 1, .38);
+  pbr('MetalPlates001', mats.steel, 1, 1, .42);
   pbr('Metal064', mats.train, 1, 1, .32);
+  pbr('Wood099', mats.wood, 1, 1, .42);
+  pbr('Bark014', mats.bark, 1, 1, .62);
   pbr('Grass001', mats.grass, 1, 1, .48);
+  pbr('Rock064', mats.rock, 1, 1, .58);
+  pbr('TactilePaving004', mats.tactile, 1, 1, .32);
+  pbr('Ground107', mats.gravel, 1, 1, .62);
 } else {
   pbr('Asphalt001', mats.asphalt, 1, 1, .32);
   pbr('Concrete049', mats.platform, 1, 1, .38);
@@ -658,24 +666,7 @@ function addTrack(g, center) {
     seams.instanceMatrix.needsUpdate=true;studs.instanceMatrix.needsUpdate=true;
     seams.castShadow=false;studs.castShadow=false;g.add(seams,studs);
   }
-  // Compact trackside relay cabinets and amber maintenance markers at segment ends.
-  for(const z of [-20.5,20.5]) {
-    for(const side of [-1,1]) {
-      const cabinetX=center+side*1.18;
-      box(g,.48,.62,.48,mats.blue,cabinetX,.43,z,false);
-      box(g,.52,.075,.52,mats.steel,cabinetX,.78,z,false);
-      box(g,.055,.34,.035,mats.yellow,cabinetX+side*.25,.45,z+.255,false);
-      const marker=new THREE.Mesh(new THREE.SphereGeometry(.075,7,5),mats.lamp);
-      marker.position.set(cabinetX,.86,z);g.add(marker);
-      // Front access door, paired hinges, latch and high-visibility electrical warning plate.
-      const face=z>0?1:-1;
-      box(g,.31,.43,.025,mats.blue,cabinetX,.44,z+face*.252,false);
-      for(const hy of [.28,.59]) box(g,.045,.075,.035,mats.steel,cabinetX-.17,hy,z+face*.274,false);
-      box(g,.035,.13,.035,mats.steel,cabinetX+.105,.44,z+face*.278,false);
-      box(g,.2,.11,.025,mats.yellow,cabinetX,.69,z+face*.274,false);
-      box(g,.055,.055,.03,mats.black,cabinetX,.69,z+face*.292,false);
-    }
-  }
+  // Trackside relay cabinets removed: keep the corridor clear of repeated electrical boxes.
 }
 function addStreetFurniture(g, side, z) {
   const x = side * 5.35;
@@ -1791,17 +1782,7 @@ function addObstacle(type,laneIndex,z) {
       box(group,.34,.12,.65,mats.red,j*.31,.08,0);
     }
     box(group,1.8,.12,.72,mats.black,0,.02,0);
-  } else if(type==='signal') {
-    // Suspended maintenance signal: crouch beneath the striped crossbar.
-    box(group,.16,1.65,.2,mats.steel,-.98,.82,0);
-    box(group,.16,1.65,.2,mats.steel,.98,.82,0);
-    box(group,2.25,.18,.3,mats.red,0,1.58,0);
-    box(group,1.95,.13,.32,mats.yellow,0,1.43,.02);
-    for(let j=-2;j<=2;j++) {
-      const lamp=new THREE.Mesh(new THREE.CircleGeometry(.075,10),j%2?mats.red:mats.lamp);
-      lamp.position.set(j*.38,1.58,.17);group.add(lamp);
-    }
-  } else if(type==='cart') {
+  }  } else if(type==='cart') {
     // Small rail maintenance trolley; jump over its low chassis.
     box(group,1.55,.62,2.25,mats.rust,0,.57,0);
     box(group,1.62,.12,2.32,mats.yellow,0,.92,0);
@@ -2012,8 +1993,8 @@ function animate(now=0) {
   if(qualitySampleTime>=2.5){
     const fps=qualityFrames/qualitySampleTime;
     const previous=adaptiveScale;
-    if(fps<(mobile()?27:48))adaptiveScale=Math.max(mobile()?.62:.72,adaptiveScale-.1);
-    else if(fps>(mobile()?34:58))adaptiveScale=Math.min(1,adaptiveScale+.035);
+    if(fps<(mobile()?23:42))adaptiveScale=Math.max(mobile()?.84:.78,adaptiveScale-.04);
+    else if(fps>(mobile()?30:54))adaptiveScale=Math.min(1,adaptiveScale+.05);
     if(adaptiveScale!==previous){renderer.setPixelRatio(pixelRatio());renderer.setSize(innerWidth,innerHeight,false)}
     qualitySampleTime=0;qualityFrames=0;
   }
@@ -2075,7 +2056,7 @@ function animate(now=0) {
     spawnTimer-=dt;powerTimer-=dt;
     if(spawnTimer<=0) {
       const rowZ=-96,r=Math.random();
-      const obstacleType=r<.23?'train':r<.38?'barrier':r<.51?'slide':r<.63?'crate':r<.72?'bin':r<.81?'spikes':r<.89?'pothole':r<.95?'signal':'cart';
+      const obstacleType=r<.23?'train':r<.38?'barrier':r<.51?'slide':r<.63?'crate':r<.72?'bin':r<.81?'spikes':r<.91?'pothole':'cart';
       const firstLane=Math.floor(Math.random()*3);
       const secondLane=(firstLane+1+Math.floor(Math.random()*2))%3;
       addObstacle(obstacleType,firstLane,rowZ);
@@ -2083,7 +2064,7 @@ function animate(now=0) {
       const pairChance=THREE.MathUtils.clamp((elapsed-12)/95,0,.48);
       const blocked=[firstLane];
       if(Math.random()<pairChance&&obstacleType!=='train') {
-        const types=['barrier','crate','bin','spikes','pothole','signal','cart'];
+        const types=['barrier','crate','bin','spikes','pothole','cart'];
         const secondType=types[Math.floor(Math.random()*types.length)];
         addObstacle(secondType,secondLane,rowZ);
         blocked.push(secondLane);
@@ -2127,7 +2108,7 @@ function animate(now=0) {
         if(vibrationEnabled&&navigator.vibrate)navigator.vibrate([10,18,10]);
       }
       if(same&&dz<(o.type==='train'?7.6:1.0)) {
-        const safe=(o.type==='slide'||o.type==='signal'?slideTime>0:o.type==='barrier'?jumpY>1.18:o.type==='crate'||o.type==='bin'?jumpY>1.55:o.type==='pothole'?jumpY>.9:o.type==='spikes'?jumpY>1.25:o.type==='cart'?jumpY>.95:o.type==='train'?false:jumpY>1.45);
+        const safe=(o.type==='slide'?slideTime>0:o.type==='barrier'?jumpY>1.18:o.type==='crate'||o.type==='bin'?jumpY>1.55:o.type==='pothole'?jumpY>.9:o.type==='spikes'?jumpY>1.25:o.type==='cart'?jumpY>.95:o.type==='train'?false:jumpY>1.45);
         if(!safe) {
           if(hoverTime>0){hoverTime=0;$('power-status').textContent='ЭНЕРГОЩИТ ПОГЛОТИЛ УДАР';burst(player.root.position.x,1.4,2.5,0x68ffbd,22);o.mesh.position.z=19;continue;}
           hitReact=.48;hitDirection=player.root.position.x<lanes[o.lane]?-1:1;
