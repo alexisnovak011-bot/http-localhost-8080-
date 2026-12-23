@@ -85,7 +85,7 @@ jobs:
           print(f"Verified {len(assets)} complete CC0 PBR sets (Color, NormalGL, Roughness).")
           PY
       - name: Build
-        run: npm run build
+        run: npm run build -- --base=/http-localhost-8080-/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
