@@ -80,7 +80,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance'
 });
 let adaptiveScale=1;
-const basePixelRatio=()=>Math.min(devicePixelRatio||1,lowPowerDevice()?0.95:mobile()?1.4:1.75);
+const basePixelRatio=()=>Math.min(devicePixelRatio||1,lowPowerDevice()?0.76:mobile()?1.02:1.65);
 const pixelRatio=()=>basePixelRatio()*adaptiveScale;
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
@@ -229,7 +229,7 @@ function pbr(id, target, rx=1, ry=1, bump=.55, preserveTint=false) {
 // High-resolution procedural PBR fallback: remains available even when remote
 // CC0 texture downloads are temporarily unavailable.
 function fallbackSurface(base, seed, mode='surface') {
-  const size=mobile() ? 256 : 384, c=document.createElement('canvas');c.width=size;c.height=size;
+  const size=mobile() ? 192 : 320, c=document.createElement('canvas');c.width=size;c.height=size;
   const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle=base;g.fillRect(0,0,size,size);
   let s=(seed*2654435761)>>>0;
   const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
@@ -252,7 +252,7 @@ function fallbackSurface(base, seed, mode='surface') {
     for(let i=0;i<170;i++){const x=rnd()*size,w=1+rnd()*7;g.strokeStyle=rnd()>.5?'rgba(35,20,12,.32)':'rgba(235,190,135,.19)';g.lineWidth=w;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+(rnd()-.5)*18,160,x+(rnd()-.5)*22,340,x+(rnd()-.5)*14,size);g.stroke()}
     for(let i=0;i<75;i++){g.fillStyle='rgba(25,18,12,.16)';g.fillRect(rnd()*size,rnd()*size,2+rnd()*5,8+rnd()*30)}
   } else {
-    for(let i=0;i<8500;i++){const a=.025+rnd()*.13;g.fillStyle=rnd()>.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';const z=.5+rnd()*2.5;g.fillRect(rnd()*size,rnd()*size,z,z)}
+    for(let i=0;i<(mobile()?1800:4200);i++){const a=.025+rnd()*.13;g.fillStyle=rnd()>.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';const z=.5+rnd()*2.5;g.fillRect(rnd()*size,rnd()*size,z,z)}
     if(mode==='concrete') for(let i=0;i<180;i++){g.strokeStyle=rnd()>.5?'rgba(20,25,28,.12)':'rgba(255,255,255,.12)';g.lineWidth=.5+rnd()*1.5;g.beginPath();let x=rnd()*size,y=rnd()*size;g.moveTo(x,y);g.lineTo(x+(rnd()-.5)*35,y+(rnd()-.5)*35);g.stroke()}
   }
   const pixels=g.getImageData(0,0,size,size), data=pixels.data;
@@ -322,24 +322,31 @@ applyFallback(mats.soil,'#6d6252',52,'surface',8,8);
 // One semantic material per downloaded texture set. No target is shared by
 // unrelated surfaces: asphalt stays asphalt, facades stay masonry/plaster,
 // and glass/emissive gameplay colours remain clean, untinted materials.
-pbr('Asphalt001', mats.asphalt, 1, 1, .32);
-pbr('Concrete049', mats.platform, 1, 1, .38);
-pbr('Bricks113A', mats.brick, 1, 1, .46);
-pbr('Concrete031', mats.concrete, 1, 1, .38);
-pbr('MetalPlates001', mats.steel, 1, 1, .42);
-pbr('Metal064', mats.train, 1, 1, .32);
-pbr('Wood099', mats.wood, 1, 1, .42);
-pbr('Wood051', mats.woodAlt, 1, 1, .5);
-pbr('Bark014', mats.bark, 1, 1, .62);
-pbr('Grass001', mats.grass, 1, 1, .48);
-pbr('Rock064', mats.rock, 1, 1, .58);
-pbr('TactilePaving004', mats.tactile, 1, 1, .32);
-pbr('Ground107', mats.gravel, 1, 1, .62);
-pbr('Tiles142', mats.paving, 1, 1, .48);
-pbr('Concrete047A', mats.facadeStone, 1, 1, .42);
-pbr('Metal024', mats.rust, 1, 1, .54);
-pbr('Metal063', mats.oxidized, 1, 1, .48);
-pbr('PaintedMetal006', mats.paintedMetal, 1, 1, .38);
+if(mobile()) {
+  pbr('Asphalt001', mats.asphalt, 1, 1, .32);
+  pbr('Concrete049', mats.platform, 1, 1, .38);
+  pbr('Metal064', mats.train, 1, 1, .32);
+  pbr('Grass001', mats.grass, 1, 1, .48);
+} else {
+  pbr('Asphalt001', mats.asphalt, 1, 1, .32);
+  pbr('Concrete049', mats.platform, 1, 1, .38);
+  pbr('Bricks113A', mats.brick, 1, 1, .46);
+  pbr('Concrete031', mats.concrete, 1, 1, .38);
+  pbr('MetalPlates001', mats.steel, 1, 1, .42);
+  pbr('Metal064', mats.train, 1, 1, .32);
+  pbr('Wood099', mats.wood, 1, 1, .42);
+  pbr('Wood051', mats.woodAlt, 1, 1, .5);
+  pbr('Bark014', mats.bark, 1, 1, .62);
+  pbr('Grass001', mats.grass, 1, 1, .48);
+  pbr('Rock064', mats.rock, 1, 1, .58);
+  pbr('TactilePaving004', mats.tactile, 1, 1, .32);
+  pbr('Ground107', mats.gravel, 1, 1, .62);
+  pbr('Tiles142', mats.paving, 1, 1, .48);
+  pbr('Concrete047A', mats.facadeStone, 1, 1, .42);
+  pbr('Metal024', mats.rust, 1, 1, .54);
+  pbr('Metal063', mats.oxidized, 1, 1, .48);
+  pbr('PaintedMetal006', mats.paintedMetal, 1, 1, .38);
+}
 
 // Keep secondary surfaces on their procedural PBR fallbacks. Loading every
 // optional 1K texture set at startup exhausted mobile GPU memory.
@@ -429,7 +436,7 @@ sharedGeometries.add(particleGeometry);
 const particleMaterials = new Map();
 const coinGeometry = new THREE.TorusGeometry(.34,.105,9,20);
 sharedGeometries.add(coinGeometry);
-const segmentLength = 48, segmentCount = 12;
+const segmentLength = 48, segmentCount = mobile() ? 7 : 10;
 
 function box(parent, w, h, d, mat, x, y, z, cast=true) {
   const geometry = cachedGeometry('box:'+w+','+h+','+d,()=>new THREE.BoxGeometry(w,h,d));
@@ -479,11 +486,12 @@ function addTrack(g, center) {
   // Layered ballast with individually varied stones for a more convincing rail bed.
   box(g,2.95,.24,48,mats.gravel,center,-.12,0,false);
   const stoneGeo=cachedGeometry('track-stone',()=>new THREE.DodecahedronGeometry(.075,0));
-  const stones=new THREE.InstancedMesh(stoneGeo,mats.concrete,420);
+  const stoneCount=mobile()?190:420;
+  const stones=new THREE.InstancedMesh(stoneGeo,mats.concrete,stoneCount);
   const d=new THREE.Object3D(), stoneColor=new THREE.Color();
   let seed=Math.round((center+4)*997)+31;
   const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-  for(let i=0;i<420;i++){
+  for(let i=0;i<stoneCount;i++){
     d.position.set(center+(rnd()-.5)*2.65,-.005+rnd()*.075,-23+rnd()*46);
     d.rotation.set(rnd()*3,rnd()*3,rnd()*3);
     const s=.42+rnd()*1.18;d.scale.set(s,s*(.42+rnd()*.3),s);d.updateMatrix();
@@ -638,23 +646,6 @@ function addTrack(g, center) {
     }
     seams.instanceMatrix.needsUpdate=true;studs.instanceMatrix.needsUpdate=true;
     seams.castShadow=false;studs.castShadow=false;g.add(seams,studs);
-  }
-  // Paired trackside signal posts with stacked aspects and protective hoods.
-  for(const side of [-1,1]) {
-    const sx=center+side*2.02;
-    for(const z of [-17,17]) {
-      box(g,.13,2.65,.13,mats.steel,sx,1.34,z,false);
-      box(g,.48,.92,.3,mats.black,sx,2.65,z,false);
-      box(g,.54,.12,.36,mats.steel,sx,3.14,z,false);
-      for(let aspect=0;aspect<3;aspect++) {
-        const lampMat=aspect===0?mats.red:(aspect===1?mats.yellow:mats.lamp);
-        const lens=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),lampMat);
-        lens.position.set(sx,2.92-aspect*.28,z+.17);g.add(lens);
-        box(g,.28,.045,.12,mats.oxidized,sx,2.92-aspect*.28+.11,z+.18,false);
-      }
-      box(g,.72,.09,.46,mats.concrete,sx,3.18,z,false);
-      box(g,.12,.42,.12,mats.yellow,sx,3.42,z,false);
-    }
   }
   // Compact trackside relay cabinets and amber maintenance markers at segment ends.
   for(const z of [-20.5,20.5]) {
@@ -1431,14 +1422,16 @@ function addTracksideLighting(g,seed) {
       roughness:.38,metalness:.08
     });
   }
-  const poles=new THREE.InstancedMesh(addTracksideLighting.poleGeo,mats.steel,8);
-  const arms=new THREE.InstancedMesh(addTracksideLighting.armGeo,mats.steel,8);
-  const lamps=new THREE.InstancedMesh(addTracksideLighting.lampGeo,mats.lamp,8);
-  const housings=new THREE.InstancedMesh(addTracksideLighting.housingGeo,mats.oxidized,8);
-  const rims=new THREE.InstancedMesh(addTracksideLighting.rimGeo,mats.steel,8);
-  const panels=new THREE.InstancedMesh(addTracksideLighting.panelGeo,addTracksideLighting.panelMat,8);
+  const lightZ=mobile()?[-12,12]:[-18,-6,6,18];
+  const lightCount=lightZ.length*2;
+  const poles=new THREE.InstancedMesh(addTracksideLighting.poleGeo,mats.steel,lightCount);
+  const arms=new THREE.InstancedMesh(addTracksideLighting.armGeo,mats.steel,lightCount);
+  const lamps=new THREE.InstancedMesh(addTracksideLighting.lampGeo,mats.lamp,lightCount);
+  const housings=new THREE.InstancedMesh(addTracksideLighting.housingGeo,mats.oxidized,lightCount);
+  const rims=new THREE.InstancedMesh(addTracksideLighting.rimGeo,mats.steel,lightCount);
+  const panels=new THREE.InstancedMesh(addTracksideLighting.panelGeo,addTracksideLighting.panelMat,lightCount);
   const d=new THREE.Object3D();let n=0;
-  for(const side of [-1,1]) for(const z of [-18,-6,6,18]) {
+  for(const side of [-1,1]) for(const z of lightZ) {
     const x=side*9.8;
     d.position.set(x,2.72,z);d.rotation.set(0,0,side*.025);d.scale.set(1,1,1);d.updateMatrix();poles.setMatrixAt(n,d.matrix);
     d.position.set(x-side*.68,5.38,z);d.rotation.set(0,0,side*.08);d.scale.set(1,1,1);d.updateMatrix();arms.setMatrixAt(n,d.matrix);
@@ -1838,7 +1831,7 @@ function spawnPower(z) {
 function burst(x,y,z,color,count=10) {
   // Bound transient effects so repeated collisions and coin trails cannot
   // create an unbounded number of meshes on long mobile sessions.
-  const maxParticles = lowPowerDevice() ? 90 : mobile() ? 150 : 260;
+  const maxParticles = lowPowerDevice() ? 28 : mobile() ? 48 : 180;
   while (particles.length + count > maxParticles && particles.length) {
     const oldest = particles.shift();
     removeMesh(oldest.mesh);
@@ -2000,7 +1993,7 @@ let lastFrameTime=0,qualitySampleTime=0,qualityFrames=0;
 function animate(now=0) {
   requestAnimationFrame(animate);
   if(document.hidden){clock.getDelta();lastFrameTime=0;return}
-  const frameInterval=running?1000/60:1000/30;
+  const frameInterval=running?(mobile()?1000/30:1000/60):1000/30;
   if(now-lastFrameTime<frameInterval)return;
   lastFrameTime=now;
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
@@ -2008,8 +2001,8 @@ function animate(now=0) {
   if(qualitySampleTime>=2.5){
     const fps=qualityFrames/qualitySampleTime;
     const previous=adaptiveScale;
-    if(fps<48)adaptiveScale=Math.max(.78,adaptiveScale-.08);
-    else if(fps>58)adaptiveScale=Math.min(1,adaptiveScale+.04);
+    if(fps<(mobile()?27:48))adaptiveScale=Math.max(mobile()?.62:.72,adaptiveScale-.1);
+    else if(fps>(mobile()?34:58))adaptiveScale=Math.min(1,adaptiveScale+.035);
     if(adaptiveScale!==previous){renderer.setPixelRatio(pixelRatio());renderer.setSize(innerWidth,innerHeight,false)}
     qualitySampleTime=0;qualityFrames=0;
   }
