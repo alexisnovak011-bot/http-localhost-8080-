@@ -29,7 +29,7 @@ const renderer = new THREE.WebGLRenderer({
 });
 const pixelRatio = () => Math.min(
   devicePixelRatio || 1,
-  lowPowerDevice() ? 1 : mobile() ? 1.5 : 2
+  lowPowerDevice() ? 1 : mobile() ? 2.5 : 2.5
 );
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
@@ -45,7 +45,7 @@ scene.add(new THREE.HemisphereLight(0xe4f3ff, 0x343b3c, 1.65));
 const sun = new THREE.DirectionalLight(0xffe4c2, 3.15);
 sun.position.set(-16, 25, 12);
 sun.castShadow = true;
-sun.shadow.mapSize.set(lowPowerDevice() ? 512 : mobile() ? 1024 : 2048, lowPowerDevice() ? 512 : mobile() ? 1024 : 2048);
+sun.shadow.mapSize.set(lowPowerDevice() ? 512 : 2048, lowPowerDevice() ? 512 : 2048);
 sun.shadow.camera.left = -24; sun.shadow.camera.right = 24;
 sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
 sun.shadow.camera.far = 110; sun.shadow.bias = -.0002;
@@ -82,7 +82,7 @@ const textureRoot = import.meta.env.BASE_URL + 'textures/';
 // enabled there to avoid shimmer, but reserve high anisotropy for stronger devices.
 const textureAnisotropy = Math.min(
   renderer.capabilities.getMaxAnisotropy(),
-  lowPowerDevice() ? 1 : mobile() ? 8 : 16
+  lowPowerDevice() ? 1 : 16
 );
 function configureTexture(tex, color=false, rx=1, ry=1) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -667,6 +667,6 @@ animate();
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(pixelRatio());
-  sun.shadow.mapSize.set(lowPowerDevice() ? 512 : mobile() ? 1024 : 2048, lowPowerDevice() ? 512 : mobile() ? 1024 : 2048);
+  sun.shadow.mapSize.set(lowPowerDevice() ? 512 : 2048, lowPowerDevice() ? 512 : 2048);
   sun.shadow.needsUpdate=true;
 });
