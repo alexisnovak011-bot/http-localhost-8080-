@@ -1770,15 +1770,39 @@ function applySkin(id) {
  player.cap.color.setHex(skin.cap);player.shoe.color.setHex(skin.shoe);
  selectedSkin=id;store.set('or3d_skin',id);
 }
+let restartingRun=false;
 function startRun() {
-  for(const a of [...obstacles,...pickups])removeMesh(a.mesh);
-  obstacles.length=0;pickups.length=0;
-  for(const p of particles)removeMesh(p.mesh);particles.length=0;
-  running=true;paused=false;$('pause-overlay').classList.add('hidden');$('info-overlay').classList.add('hidden');$('touch-controls').style.display='block';$('pause-button').style.display='block';distance=0;coins=0;speed=worldSpeedStart;elapsed=0;comboStreak=0;comboMultiplier=1;comboTimer=0;nearMisses=0;bestCombo=0;resetCombo();refreshWallet();lastShownDistance=-1;lastProgressTick=-1;
-  lane=1;laneTarget=1;jumpY=0;jumpV=0;slideTime=0;hitReact=0;animBlend=0;runPhase=0;spawnTimer=.8;powerTimer=9;magnetTime=0;doubleTime=0;scoreTime=0;hoverTime=0;slowTime=0;shield=selectedSkin===3||selectedSkin===9?2:0;
-  player.root.position.set(0,0,2.5);player.root.scale.set(1,1,1);
-  $('distance').textContent='0 м';$('coins').textContent='0';$('power-status').textContent='';
-  $('overlay').classList.add('hidden');$('touch-hint').style.opacity='1';
+  // Serialize retries and spread GPU resource disposal over frames to avoid a long hitch.
+  if(restartingRun||(typeof webglLost!=='undefined'&&webglLost))return;
+  restartingRun=true;running=false;paused=false;swipe=null;
+  $('play').disabled=true;$('restart').disabled=true;
+  $('overlay').classList.add('hidden');$('pause-overlay').classList.add('hidden');
+  $('touch-controls').style.display='none';$('pause-button').style.display='none';
+  const stale=[...obstacles,...pickups,...particles];
+  obstacles.length=0;pickups.length=0;particles.length=0;
+  let cursor=0;
+  const finishRestart=()=>{
+    distance=0;coins=0;speed=worldSpeedStart;elapsed=0;
+    comboStreak=0;comboMultiplier=1;comboTimer=0;nearMisses=0;bestCombo=0;resetCombo();refreshWallet();
+    lastShownDistance=-1;lastProgressTick=-1;
+    lane=1;laneTarget=1;jumpY=0;jumpV=0;slideTime=0;hitReact=0;hitDirection=0;shake=0;animBlend=0;runPhase=0;
+    spawnTimer=.8;powerTimer=9;magnetTime=0;doubleTime=0;scoreTime=0;hoverTime=0;slowTime=0;shield=selectedSkin===3||selectedSkin===9?2:0;
+    player.root.position.set(0,0,2.5);player.root.scale.set(1,1,1);player.root.rotation.set(0,0,0);
+    for(const limb of [...player.legs,...player.arms])limb.rotation.set(0,0,0);
+    $('distance').textContent='0 м';$('coins').textContent='0';$('power-status').textContent='';
+    $('progress').style.width='0%';$('touch-controls').style.display='block';$('pause-button').style.display='block';
+    $('touch-hint').style.opacity='1';$('overlay').classList.add('hidden');
+    lastFrameTime=0;qualitySampleTime=0;qualityFrames=0;clock.getDelta();
+    $('play').disabled=false;$('restart').disabled=false;
+    restartingRun=false;running=true;
+  };
+  const cleanBatch=()=>{
+    const stop=Math.min(cursor+10,stale.length);
+    for(;cursor<stop;cursor++)removeMesh(stale[cursor].mesh);
+    if(cursor<stale.length){requestAnimationFrame(cleanBatch);return;}
+    finishRestart();
+  };
+  cleanBatch();
 }
 function endRun() {
   if(!running)return;
