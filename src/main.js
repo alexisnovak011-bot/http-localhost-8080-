@@ -80,7 +80,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance'
 });
 let adaptiveScale=1;
-const basePixelRatio=()=>Math.min(devicePixelRatio||1,lowPowerDevice()?1.28:mobile()?1.8:2);
+const basePixelRatio=()=>Math.min(devicePixelRatio||1,lowPowerDevice()?1.15:mobile()?1.5:2);
 const pixelRatio=()=>basePixelRatio()*adaptiveScale;
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
@@ -229,7 +229,7 @@ function pbr(id, target, rx=1, ry=1, bump=.55, preserveTint=false) {
 // High-resolution procedural PBR fallback: remains available even when remote
 // CC0 texture downloads are temporarily unavailable.
 function fallbackSurface(base, seed, mode='surface') {
-  const size=mobile() ? 192 : 320, c=document.createElement('canvas');c.width=size;c.height=size;
+  const size=mobile() ? 128 : 320, c=document.createElement('canvas');c.width=size;c.height=size;
   const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle=base;g.fillRect(0,0,size,size);
   let s=(seed*2654435761)>>>0;
   const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
@@ -254,6 +254,12 @@ function fallbackSurface(base, seed, mode='surface') {
   } else {
     for(let i=0;i<(mobile()?1800:4200);i++){const a=.025+rnd()*.13;g.fillStyle=rnd()>.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';const z=.5+rnd()*2.5;g.fillRect(rnd()*size,rnd()*size,z,z)}
     if(mode==='concrete') for(let i=0;i<180;i++){g.strokeStyle=rnd()>.5?'rgba(20,25,28,.12)':'rgba(255,255,255,.12)';g.lineWidth=.5+rnd()*1.5;g.beginPath();let x=rnd()*size,y=rnd()*size;g.moveTo(x,y);g.lineTo(x+(rnd()-.5)*35,y+(rnd()-.5)*35);g.stroke()}
+  }
+  // Mobile GPUs are especially vulnerable to tile-memory pressure when dozens of
+  // procedural normal/roughness canvases are uploaded alongside downloaded PBR maps.
+  // Keep the detailed albedo, but use scalar material roughness on phones.
+  if(mobile()) {
+    return {map:configureTexture(new THREE.CanvasTexture(c),true)};
   }
   const pixels=g.getImageData(0,0,size,size), data=pixels.data;
   const height=new Float32Array(size*size);
@@ -287,8 +293,10 @@ function applyFallback(target,color,seed,mode,rx,ry) {
   const maps=fallbackSurface(color,seed,mode);
   // Fallback maps use the same world-space UV density as downloaded PBR maps.
   for(const tex of [maps.map,maps.normal,maps.roughness]) tex.repeat.set(1,1);
-  target.map=maps.map;target.normalMap=maps.normal;target.normalScale.set(.72,.72);
-  target.roughnessMap=maps.roughness;target.needsUpdate=true;
+  target.map=maps.map;
+  if(maps.normal){target.normalMap=maps.normal;target.normalScale.set(.72,.72);}
+  if(maps.roughness)target.roughnessMap=maps.roughness;
+  target.needsUpdate=true;
 }
 [
   [mats.asphalt,'#454b50',1,'surface',7,18],[mats.platform,'#777b7b',2,'surface',4,14],
@@ -333,18 +341,14 @@ if(mobile()) {
     pbr('Metal064', mats.train, 1, 1, .32);
     pbr('TactilePaving004', mats.tactile, 1, 1, .32);
   } else {
+    // Six high-impact PBR sets keep mobile texture memory bounded; other
+    // surfaces retain their crisp procedural albedo materials.
     pbr('Asphalt001', mats.asphalt, 1, 1, .32);
     pbr('Concrete049', mats.platform, 1, 1, .38);
     pbr('Bricks113A', mats.brick, 1, 1, .46);
-    pbr('Concrete031', mats.concrete, 1, 1, .38);
     pbr('MetalPlates001', mats.steel, 1, 1, .42);
     pbr('Metal064', mats.train, 1, 1, .32);
-    pbr('Wood099', mats.wood, 1, 1, .42);
-    pbr('Bark014', mats.bark, 1, 1, .62);
-    pbr('Grass001', mats.grass, 1, 1, .48);
-    pbr('Rock064', mats.rock, 1, 1, .58);
     pbr('TactilePaving004', mats.tactile, 1, 1, .32);
-    pbr('Ground107', mats.gravel, 1, 1, .62);
   }
 } else {
   pbr('Asphalt001', mats.asphalt, 1, 1, .32);
@@ -2068,8 +2072,29 @@ function animate(now=0) {
   camera.position.y=THREE.MathUtils.damp(camera.position.y,5.0+jumpY*.08+shakeY,3.2,dt);
   camera.position.z=THREE.MathUtils.damp(camera.position.z,11.6,3,dt);
   camera.lookAt(player.root.position.x*.18+shakeX*.5,1.25+jumpY*.08+shakeY*.5,-11.5);
-  renderer.render(scene,camera);
+  if(!webglLost) renderer.render(scene,camera);
 }
+let webglLost=false,webglRestoreCount=0;
+canvas.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();
+  webglLost=true;
+  running=false;
+  paused=false;
+  $('overlay').classList.remove('hidden');
+  $('intro').textContent='Графический процессор перезапускается. Подожди немного и нажми «Начать забег».';
+  console.warn('[Obstacle Rush] WebGL context lost; run safely paused.');
+});
+canvas.addEventListener('webglcontextrestored',()=>{
+  webglLost=false;
+  webglRestoreCount++;
+  renderer.resetState();
+  renderer.setPixelRatio(pixelRatio());
+  renderer.setSize(innerWidth,innerHeight,false);
+  camera.updateProjectionMatrix();
+  lastFrameTime=0;
+  clock.getDelta();
+  console.info('[Obstacle Rush] WebGL context restored:',webglRestoreCount);
+});
 animate();
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
